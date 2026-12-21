@@ -515,7 +515,7 @@ impl Groq {
 
     async fn provider_chat(&self, provider: &str, messages: Value) -> Result<Reply> {
         if provider == "claude" {
-            let key = env("CLAUDE_API_KEY");
+            let key = env("CLAUDE_API_KEY").unwrap_or_default();
             if key.is_empty() {
                 return Err(anyhow!("CLAUDE_API_KEY missing"));
             }
@@ -562,12 +562,12 @@ impl Groq {
         let (base, key, model) = match provider {
             "openai" => (
                 "https://api.openai.com/v1",
-                env("OPENAI_API_KEY"),
+                env("OPENAI_API_KEY").unwrap_or_default(),
                 "gpt-4o-mini",
             ),
             "gemini" => (
                 "https://generativelanguage.googleapis.com/v1beta/openai",
-                env("GEMINI_API_KEY"),
+                env("GEMINI_API_KEY").unwrap_or_default(),
                 "gemini-2.5-flash",
             ),
             _ => return Err(anyhow!("Unknown LLM_PROVIDER: {provider}")),
@@ -602,7 +602,7 @@ impl Groq {
 
     async fn chat(&self, model: &str, messages: Value, extra: Value) -> Result<Reply> {
         let is_plain_chat = extra.as_object().map_or(true, |m| m.is_empty());
-        let provider = env("LLM_PROVIDER").to_lowercase();
+        let provider = env("LLM_PROVIDER").unwrap_or_default().to_lowercase();
         if is_plain_chat && matches!(provider.as_str(), "openai" | "gemini" | "claude") {
             return self.provider_chat(&provider, messages).await;
         }
