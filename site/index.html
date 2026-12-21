@@ -1,0 +1,814 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="no-referrer">
+<title>Job Tracker & AI News – Sairushi Gadakh</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000633">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Job Tracker">
+<style>
+  :root { --navy:#000633; --brand:#0053ED; --ink:#1d2430; --muted:#5b6576; --line:#e3e6eb; --bg:#f4f6f9; --green:#1f8a4c; --amber:#c98a00; --red:#c0392b; --blue:#2563eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:1180px; margin:0 auto; padding:20px 16px 60px; }
+  header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+  h1 { margin:0; font-size:24px; }
+  .sub { margin:4px 0 0; color:var(--muted); font-size:13px; }
+  .hbtns { display:flex; gap:8px; flex-wrap:wrap; }
+  button, .btn { font:inherit; font-size:14px; border-radius:8px; padding:8px 14px; cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink); text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+  .primary { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .green { background:var(--green); color:#fff; border-color:var(--green); }
+  #install { display:none; }
+  #offline { display:none; background:#fff4d6; color:#7a5600; padding:8px 12px; border-radius:8px; font-size:13px; margin-top:12px; }
+
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(122px,1fr)); gap:10px; margin:18px 0; }
+  .stat { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; cursor:pointer; }
+  .stat:hover { border-color:var(--navy); }
+  .stat .n { font-size:26px; font-weight:700; }
+  .stat .l { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
+
+  .panels { display:grid; grid-template-columns:2fr 1fr; gap:10px; margin-bottom:14px; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .panel h3 { margin:0 0 10px; font-size:14px; }
+  .bars { display:flex; align-items:flex-end; gap:6px; height:90px; }
+  .bar { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:10px; color:var(--muted); }
+  .bar div { width:100%; background:var(--navy); border-radius:4px 4px 0 0; min-height:2px; }
+  .bar b { font-size:11px; color:var(--ink); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  .chip.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 10px; }
+  .tab { padding:7px 12px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; font-size:14px; }
+  .tab.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .tab span { opacity:.7; margin-left:4px; }
+  .bar2 { display:flex; gap:12px; flex-wrap:wrap; align-items:center; background:#fff; padding:10px 12px; border-radius:12px; border:1px solid var(--line); margin-bottom:12px; }
+  .bar2 label { font-size:14px; display:flex; gap:8px; align-items:center; }
+  input[type=text], input[type=date], select { border:1px solid #cfd4dc; border-radius:8px; padding:7px 9px; font-size:14px; background:#fff; }
+  #q { flex:1; min-width:200px; }
+
+  .job { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; display:grid; grid-template-columns:60px 1fr auto; gap:14px; margin-bottom:10px; }
+  .score { color:#fff; border-radius:12px; font-weight:700; font-size:20px; height:54px; display:flex; align-items:center; justify-content:center; }
+  .title { font-weight:600; font-size:16px; color:var(--navy); text-decoration:none; }
+  .meta { font-size:13px; color:#3c4657; margin-top:3px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .src { font-size:11px; padding:2px 8px; border-radius:999px; background:#eef2f7; color:var(--navy); font-weight:600; }
+  .new { font-size:11px; padding:2px 8px; border-radius:999px; background:#e7f6ee; color:var(--green); font-weight:700; }
+  .reason { font-size:13px; margin-top:6px; }
+  .missing { font-size:12px; color:#8a5a00; margin-top:3px; }
+  .actions { display:grid; gap:6px; justify-items:end; align-content:start; }
+  .actions .row { display:flex; gap:6px; }
+
+  dialog { border:0; border-radius:14px; padding:0; width:min(680px,94vw); box-shadow:0 20px 60px rgba(0,0,0,.25); }
+  dialog::backdrop { background:rgba(15,23,42,.45); }
+  .dlg { padding:18px; }
+  .dlg h2 { margin:0 0 4px; font-size:18px; }
+  .dlg .who { color:var(--muted); font-size:13px; margin-bottom:12px; }
+  .dlg label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
+  .dlg input, .dlg textarea { width:100%; border:1px solid #cfd4dc; border-radius:8px; padding:9px; font:inherit; font-size:14px; margin:4px 0 12px; }
+  .dlg textarea { min-height:260px; resize:vertical; line-height:1.45; }
+  .dlg .foot { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  .empty { background:#fff; border:1px dashed #cfd4dc; border-radius:12px; padding:24px; text-align:center; color:var(--muted); }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:8px; font-size:14px; display:none; }
+
+  @media (max-width:760px) {
+    .stats { grid-template-columns:repeat(4,1fr); gap:6px; }
+    .stat { padding:8px; border-radius:10px; }
+    .stat .n { font-size:20px; }
+    .stat .l { font-size:9px; letter-spacing:0; }
+    h1 { font-size:21px; }
+    .panels { grid-template-columns:1fr; }
+    .job { grid-template-columns:52px 1fr; }
+    .actions { grid-column:1 / -1; justify-items:start; }
+  }
+  .brandrow { display:flex; align-items:center; gap:12px; }
+  .logo { border-radius:10px; flex:none; }
+  #allDates.on, #today.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  #minv { width:64px; border:1px solid #cfd4dc; border-radius:8px; padding:6px 8px; font-size:14px; }
+  .view { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .view button { border:0; border-radius:0; padding:7px 12px; }
+  .view button.on { background:var(--navy); color:#fff; }
+  .tablewrap { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:auto; }
+  table.grid { width:100%; border-collapse:collapse; font-size:14px; }
+  .grid th { position:sticky; top:0; background:#f8f9fb; text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); padding:10px; border-bottom:1px solid var(--line); white-space:nowrap; cursor:pointer; user-select:none; }
+  .grid th[aria-sort] { color:var(--navy); }
+  .grid th[aria-sort="ascending"]::after { content:" ▲"; }
+  .grid th[aria-sort="descending"]::after { content:" ▼"; }
+  .grid th.nosort { cursor:default; }
+  .grid td { padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  .grid tr:last-child td { border-bottom:0; }
+  .grid tr:hover td { background:#f8faff; }
+  .grid .sc { display:inline-block; min-width:34px; text-align:center; color:#fff; font-weight:700; border-radius:6px; padding:3px 6px; }
+  .grid .tt { font-weight:600; color:var(--ink); text-decoration:none; }
+  .grid .tt:hover { text-decoration:underline; }
+  .grid .nowrap { white-space:nowrap; }
+  .grid select { padding:4px 6px; font-size:13px; }
+  .grid .btn, .grid button { padding:5px 10px; font-size:13px; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#9aa3b2; vertical-align:middle; }
+  .dot.ok { background:#1f8a4c; } .dot.busy { background:#c98a00; } .dot.err { background:#d93025; }
+  .steps { margin:8px 0 4px 18px; padding:0; font-size:14px; line-height:1.5; }
+  .steps li { margin-bottom:6px; }
+  .note { font-size:12px; color:var(--muted); margin:6px 0 0; }
+  code { background:#f1f3f7; border-radius:4px; padding:1px 5px; font-size:13px; }
+  button.primary { background:var(--navy); color:#fff; border-color:var(--navy); }
+  [hidden] { display:none !important; }
+  .runbtn { display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:8px; border:1px solid #1f8a4c; background:#1f8a4c; color:#fff; font-weight:700; text-decoration:none; }
+  .runbtn:hover { background:#17703d; }
+  .runstatus { max-width:1180px; margin:10px auto 0; padding:10px 14px; border-radius:10px; background:#eaf6ef; border:1px solid #b8dfc8; color:#14532d; font-size:14px; }
+  .runstatus.err { background:#fdecec; border-color:#f3b9b9; color:#7f1d1d; }
+  .runstatus a { color:inherit; font-weight:700; margin-left:6px; }
+  .runbtn:disabled { opacity:.75; cursor:wait; }
+  .runlog { font-size:13px; color:var(--muted); margin-top:8px; min-height:18px; }
+  /* View switch: Jobs | AI News */
+  .switch { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; margin-top:14px; }
+  .switch button { border:0; border-radius:0; padding:9px 18px; font-weight:600; }
+  .switch button[aria-pressed="true"] { background:var(--navy); color:#fff; }
+  .resumebtn { border-color:var(--navy); color:var(--navy); font-weight:600; }
+  .attach { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; background:#f1f5ff; border:1px solid #d6e0f5; border-radius:8px; padding:8px 10px; margin:0 0 12px; }
+  .attach a { color:var(--navy); font-weight:600; }
+  /* AI News */
+  .nstats { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin:18px 0; }
+  .nstats button { display:block; text-align:left; padding:12px 14px; border-radius:12px; background:#fff; }
+  .nstats button[aria-pressed="true"] { border-color:var(--navy); box-shadow:inset 0 0 0 1px var(--navy); }
+  .nstats .n { font-size:26px; font-weight:700; }
+  .nstats .l { font-size:12px; color:var(--muted); }
+  .brief { margin:0; padding-left:18px; font-size:14px; line-height:1.5; }
+  .brief li { margin-bottom:6px; }
+  .brief a { font-size:12px; color:var(--brand); margin-left:4px; }
+  .panel h3 small { font-weight:400; color:var(--muted); }
+  .cobars { display:grid; gap:6px; }
+  .cobar { display:grid; grid-template-columns:90px 1fr 32px; align-items:center; gap:8px; font-size:13px; padding:2px 4px; border:0; background:none; border-radius:6px; text-align:left; }
+  .cobar:hover, .cobar[aria-pressed="true"] { background:#eef2f7; }
+  .cobar span.track { height:10px; background:#eef0f4; border-radius:5px; overflow:hidden; }
+  .cobar span.fill { display:block; height:100%; background:var(--brand); border-radius:5px; }
+  .cobar b { text-align:right; }
+  .story { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:8px; }
+  .story a.h { font-weight:600; font-size:15px; color:var(--ink); text-decoration:none; line-height:1.35; }
+  .story a.h:hover { text-decoration:underline; }
+  .story .meta { margin-top:6px; }
+  .cat { font-size:11px; padding:2px 8px; border-radius:999px; font-weight:700; color:#fff; }
+  .tag { font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  .tag:hover { border-color:var(--navy); }
+  @media (max-width:760px) {
+    .nstats { grid-template-columns:repeat(4,1fr); gap:6px; }
+    .nstats button { padding:8px; border-radius:10px; }
+    .nstats .n { font-size:20px; }
+    .nstats .l { font-size:10px; }
+    .cobar { grid-template-columns:80px 1fr 28px; }
+  }
+  .daygroup { font-size:13px; font-weight:700; color:var(--muted); margin:16px 0 8px; }
+  .warn { background:#fff7e6; border:1px solid #f3d19c; border-radius:8px; padding:8px 10px; font-size:13px; margin:8px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brandrow">
+      <img src="icons/icon.svg" alt="" width="40" height="40" class="logo">
+      <div>
+      <h1>Job Tracker</h1>
+      <p class="sub" id="sub">.NET + Agentic AI roles · Sairushi Gadakh</p>
+      </div>
+    </div>
+    <div class="hbtns">
+      <a id="runBtn" class="runbtn" target="_blank" rel="noopener noreferrer" title="Opens GitHub. Tap Run workflow there; new jobs load here by themselves.">▶ Find jobs now</a>
+      <a class="btn resumebtn" href="resume/Resume.pdf" download title="Download the resume that goes with every application">📎 Resume</a>
+      <button id="install" class="green">Install app</button>
+      <button id="export" title="Save your Applied / Interview statuses to a file">Backup</button>
+      <button id="import" title="Load statuses from a backup file">Restore</button>
+      <input type="file" id="importFile" accept="application/json" hidden>
+    </div>
+  </header>
+  <div id="runStatus" class="runstatus" role="status" aria-live="polite" hidden><span id="runText"></span> <a id="runLink" target="_blank" rel="noopener noreferrer" hidden>View on GitHub</a></div>
+  <div class="switch" role="group" aria-label="Show">
+    <button type="button" data-show="jobs" aria-pressed="true">Jobs</button><button type="button" data-show="news" aria-pressed="false">AI News</button>
+  </div>
+  <div id="offline">You're offline – showing the last saved data.</div>
+
+  <div id="jobsView">
+  <section class="stats" id="stats"></section>
+
+  <section class="panels">
+    <div class="panel">
+      <h3>Applications – last 14 days</h3>
+      <div class="bars" id="chart"></div>
+    </div>
+    <div class="panel">
+      <h3>Jobs by source</h3>
+      <div class="chips" id="sources"></div>
+    </div>
+  </section>
+
+  <div class="tabs" id="tabs"></div>
+  <div class="bar2">
+    <label>Posted on <input type="date" id="jobDate" aria-label="Show jobs posted on this date"></label>
+    <button id="today" type="button" title="Show jobs posted today">Today</button>
+    <button id="allDates" type="button" title="Show every job kept (last 10 days)">Last 10 days</button>
+    <label>Min score <input type="number" id="minv" min="0" max="100" step="1" value="40" aria-label="Minimum score"> <input type="range" id="min" min="0" max="100" step="1" value="40" aria-label="Minimum score slider"></label>
+    <input type="text" id="q" placeholder="Search title, company, city…">
+    <label>Sort <select id="sort"><option value="date">Newest posted</option><option value="score">Best match</option></select></label>
+    <div class="view" role="group" aria-label="View">
+      <button type="button" data-view="cards">Cards</button><button type="button" data-view="table">Table</button>
+    </div>
+  </div>
+
+  <div id="list"><div class="empty">Loading jobs…</div></div>
+  </div>
+
+  <div id="newsView" hidden>
+    <section class="nstats" id="nStats" aria-label="Stories by type"></section>
+    <section class="panels">
+      <div class="panel">
+        <h3>AI briefing <small id="briefAt"></small></h3>
+        <ul class="brief" id="brief"></ul>
+        <h3 style="margin-top:12px">Coming up</h3>
+        <ul class="brief" id="upcoming"></ul>
+      </div>
+      <div class="panel">
+        <h3>Companies in the news</h3>
+        <div class="cobars" id="coBars"></div>
+      </div>
+    </section>
+    <div class="bar2">
+      <label>Company <select id="nCompany"><option value="">All companies</option></select></label>
+      <label>Country <select id="nCountry"><option value="">All countries</option></select></label>
+      <label>Period <select id="nDays"><option value="1">Today</option><option value="3">Last 3 days</option><option value="7" selected>Last 7 days</option></select></label>
+      <input type="text" id="nq" placeholder="Search headlines…" aria-label="Search headlines">
+      <button type="button" id="nReset">Clear filters</button>
+    </div>
+    <div id="newsList"><div class="empty">Loading AI news…</div></div>
+  </div>
+</main>
+
+<dialog id="dlg">
+  <div class="dlg">
+    <h2 id="dTitle"></h2>
+    <div class="who" id="dWho"></div>
+    <label>Recruiter email</label>
+    <input id="dEmail" placeholder="Not listed in the posting – add one if you find it">
+    <label>Subject</label>
+    <input id="dSubject">
+    <label>Cover letter / email</label>
+    <textarea id="dLetter" placeholder="No cover letter yet – the agent writes one for new jobs scoring 60+."></textarea>
+    <div class="attach">📎 Attachment: <a href="resume/Resume.pdf" target="_blank" rel="noopener">Resume.pdf</a> <span style="color:var(--muted)">(2 pages)</span></div>
+    <div class="foot">
+      <button id="dCopy">Copy letter</button>
+      <button id="dShare" class="green" title="Opens your email app with the letter and the resume attached">Email with resume</button>
+      <a id="dMail" class="btn">Open in email</a>
+      <a id="dApply" class="btn primary" target="_blank" rel="noopener noreferrer">Open job & apply</a>
+      <button id="dClose">Close</button>
+    </div>
+  </div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+const STATUSES = ["New", "Shortlisted", "Applied", "Interview", "Offer", "Rejected", "Not interested"];
+const TABS = [
+  ["todo", "To apply"], ["Shortlisted", "Shortlisted"], ["Applied", "Applied"],
+  ["Interview", "Interview"], ["Offer", "Offer"], ["Rejected", "Rejected"], ["all", "All"],
+];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const safeJobUrl = (value) => {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password ? url.href : "";
+  } catch { return ""; }
+};
+const color = (s) => (s >= 75 ? "#1f8a4c" : s >= 60 ? "#c98a00" : "#7a8394");
+const todayStr = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+// Days since a YYYY-MM-DD date (null if unknown)
+const ageDays = (d) => {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(d || "")) return null;
+  return Math.max(0, Math.round((Date.parse(todayStr()) - Date.parse(d.slice(0, 10))) / 86400000));
+};
+const postedText = (d) => {
+  const a = ageDays(d);
+  if (a === null) return d ? "posted " + d : "";
+  return a === 0 ? "posted today" : a === 1 ? "posted yesterday" : `posted ${a} days ago`;
+};
+
+let data = { jobs: [], runs: [] };
+let tab = "todo", source = "", selectedDate = todayStr(), tracker = {}, edits = {};
+// Empty date = all dates; otherwise only jobs first found on that day
+// A job's date = the day it was posted (falls back to the day the agent found it when the posting has no date)
+const jobDay = (j) => (/^\d{4}-\d{2}-\d{2}/.test(j.posted || "") ? j.posted.slice(0, 10) : j.first_seen || "");
+const jobsForSelectedDate = () => (selectedDate ? data.jobs.filter((j) => jobDay(j) === selectedDate) : data.jobs);
+// The date filter applies to "To apply" and "All". Shortlisted / Applied / Interview / Offer / Rejected always show every job.
+const jobsForTab = (t) => (t === "todo" || t === "all" ? jobsForSelectedDate() : data.jobs.concat(ghostJobs()));
+try { tracker = JSON.parse(localStorage.getItem("tracker") || "{}"); } catch (e) {}
+try { edits = JSON.parse(localStorage.getItem("edits") || "{}"); } catch (e) {}
+const saveLocal = () => { try { localStorage.setItem("tracker", JSON.stringify(tracker)); localStorage.setItem("edits", JSON.stringify(edits)); } catch (e) {} };
+const save = () => saveLocal();
+const statusOf = (j) => tracker[j.id]?.s || "New";
+// Jobs you tracked that have since dropped off the 10-day job list – kept from the tracker so Applied/Interview never lose them
+const ghostJobs = () => {
+  const have = new Set(data.jobs.map((j) => j.id));
+  return Object.entries(tracker)
+    .filter(([id, t]) => t && t.j && t.s !== "New" && !have.has(id) && safeJobUrl(t.j.url))
+    .map(([id, t]) => ({ id, title: String(t.j.title || ""), company: String(t.j.company || ""), location: String(t.j.location || ""), url: safeJobUrl(t.j.url),
+      source: String(t.j.source || ""), score: +t.j.score || 0, posted: String(t.j.posted || ""), first_seen: t.at, summary: "",
+      reason: "Saved in your tracker (no longer in the latest job list)", missing: [], cover_letter: "", ai: false }));
+};
+const findJob = (id) => data.jobs.find((x) => x.id === id) || ghostJobs().find((x) => x.id === id);
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; setTimeout(() => (t.style.display = "none"), 2200); }
+
+function inTab(j, t) {
+  const s = statusOf(j);
+  if (t === "all") return true;
+  if (t === "todo") return s === "New" || s === "Shortlisted";
+  return s === t;
+}
+
+function renderStats() {
+  const jobs = jobsForSelectedDate();
+  const count = (fn) => jobs.filter(fn).length;
+  const all = Object.values(tracker).filter((t) => t && t.s !== "New");
+  const tcount = (fn) => all.filter(fn).length; // tracker keeps history even after old jobs drop off
+  const appliedToday = tcount((t) => t.applied === todayStr());
+  const items = [
+    ["all", "Jobs found", jobs.length, "var(--navy)"],
+    ["today", "Posted today", data.jobs.filter((j) => jobDay(j) === todayStr()).length, "var(--blue)"],
+    ["todo", "Not applied", count((j) => ["New", "Shortlisted"].includes(statusOf(j))), "var(--amber)"],
+    ["Applied", "Total applied", tcount((t) => !!t.applied), "var(--green)"],
+    ["Applied", "Applied today", appliedToday, "var(--green)"],
+    ["Interview", "Interviews", tcount((t) => t.s === "Interview"), "#7c3aed"],
+    ["Offer", "Offers", tcount((t) => t.s === "Offer"), "#0e7490"],
+    ["Rejected", "Rejected", tcount((t) => t.s === "Rejected"), "var(--red)"],
+  ];
+  $("stats").innerHTML = items.map(([t, l, n, c]) => `<div class="stat" data-tab="${t}"><div class="n" style="color:${c}">${n}</div><div class="l">${l}</div></div>`).join("");
+}
+
+function renderChart() {
+  const days = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    days.push(d);
+  }
+  const counts = days.map((d) => Object.values(tracker).filter((t) => t && t.s !== "New" && t.applied === d).length);
+  const max = Math.max(1, ...counts);
+  $("chart").innerHTML = days.map((d, i) => `<div class="bar" title="${d}: ${counts[i]} applied"><b>${counts[i] || ""}</b><div style="height:${(counts[i] / max) * 70}px"></div>${d.slice(8)}</div>`).join("");
+}
+
+function renderSources() {
+  const by = {};
+  const jobs = jobsForSelectedDate();
+  jobs.forEach((j) => (by[j.source] = (by[j.source] || 0) + 1));
+  const list = Object.entries(by).sort((a, b) => b[1] - a[1]);
+  $("sources").innerHTML = `<span class="chip ${source ? "" : "on"}" data-src="">All ${jobs.length}</span>` +
+    list.map(([s, n]) => `<span class="chip ${source === s ? "on" : ""}" data-src="${esc(s)}">${esc(s)} ${n}</span>`).join("");
+}
+
+function renderTabs() {
+  const jobs = jobsForSelectedDate();
+  $("tabs").innerHTML = TABS.map(([k, l]) => `<div class="tab ${tab === k ? "on" : ""}" data-tab="${k}">${l}<span>${jobsForTab(k).filter((j) => inTab(j, k)).length}</span></div>`).join("");
+}
+
+// ---------- Table (grid) view ----------
+let view = "cards", tSort = { key: "posted", dir: -1 };
+try { view = localStorage.getItem("jt-view") || "cards"; } catch (e) {}
+const COLS = [
+  ["posted", "Posted", (j) => jobDay(j)],
+  ["score", "Score", (j) => j.score],
+  ["title", "Job title", (j) => j.title.toLowerCase()],
+  ["company", "Company", (j) => (j.company || "").toLowerCase()],
+  ["location", "Location", (j) => (j.location || "").toLowerCase()],
+  ["source", "Source", (j) => j.source],
+  ["status", "Status", (j) => statusOf(j)],
+];
+function tableHtml(jobs) {
+  const col = COLS.find((c) => c[0] === tSort.key) || COLS[0];
+  const rows = [...jobs].sort((a, b) => {
+    const x = col[2](a), y = col[2](b);
+    return (x < y ? -1 : x > y ? 1 : 0) * tSort.dir || b.score - a.score;
+  });
+  const head = COLS.map(([k, label]) => `<th scope="col" data-sortcol="${k}"${k === tSort.key ? ` aria-sort="${tSort.dir > 0 ? "ascending" : "descending"}"` : ""}>${label}</th>`).join("");
+  const body = rows.map((j) => {
+    const s = statusOf(j), d = jobDay(j), a = ageDays(d);
+    return `<tr>
+      <td class="nowrap" title="${esc(d)}">${a === null ? "–" : a === 0 ? "Today" : a === 1 ? "Yesterday" : a + " days ago"}<br><small style="color:var(--muted)">${esc(d)}</small></td>
+      <td><span class="sc" style="background:${color(j.score)}" title="${j.ai ? "AI score" : "Keyword score"}">${j.score}</span></td>
+      <td><a class="tt" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">${esc(j.title)}</a>${j.first_seen === todayStr() ? ' <span class="new">NEW</span>' : ""}</td>
+      <td>${esc(j.company)}</td>
+      <td>${esc(j.location)}</td>
+      <td><span class="src">${esc(j.source)}</span></td>
+      <td><select data-id="${esc(j.id)}" aria-label="Status for ${esc(j.title)}">${STATUSES.map((x) => `<option${x === s ? " selected" : ""}>${x}</option>`).join("")}</select></td>
+      <td class="nowrap"><button data-letter="${esc(j.id)}">Letter</button> <a class="btn primary" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Apply</a></td>
+    </tr>`;
+  }).join("");
+  return `<div class="tablewrap"><table class="grid"><thead><tr>${head}<th class="nosort">Actions</th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+const syncView = () => document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
+
+function renderList() {
+  const min = +$("min").value, q = $("q").value.toLowerCase(), sort = $("sort").value;
+  let jobs = jobsForTab(tab).filter((j) => inTab(j, tab) && (!source || j.source === source) && (tab !== "todo" && tab !== "all" ? true : j.score >= min) &&
+    (!q || `${j.title} ${j.company} ${j.location}`.toLowerCase().includes(q)));
+  jobs.sort(sort === "date" ? (a, b) => jobDay(b).localeCompare(jobDay(a)) || b.score - a.score : (a, b) => b.score - a.score || jobDay(b).localeCompare(jobDay(a)));
+  if (!jobs.length) { $("list").innerHTML = `<div class="empty">No jobs here. Try another tab, a different source, or move the Min score slider left.</div>`; return; }
+  if (view === "table") { $("list").innerHTML = tableHtml(jobs); return; }
+  $("list").innerHTML = jobs.map((j) => {
+    const s = statusOf(j), t = tracker[j.id];
+    return `<article class="job">
+      <div class="score" style="background:${color(j.score)}" title="${j.ai ? "AI score" : "Keyword score"}">${j.score}</div>
+      <div>
+        <a class="title" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">${esc(j.title)}</a>
+        <div class="meta"><span class="src">${esc(j.source)}</span>${j.first_seen === todayStr() ? '<span class="new">NEW</span>' : ""}
+          ${esc(j.company)} · ${esc(j.location)}${j.salary ? " · " + esc(j.salary) : ""}${j.posted ? " · " + esc(postedText(j.posted)) : ""}</div>
+        <div class="reason">${j.ai ? "AI: " : ""}${esc(j.reason)}</div>
+        ${j.missing && j.missing.length ? `<div class="missing">Missing: ${esc(j.missing.join(", "))}</div>` : ""}
+        ${t && t.applied ? `<div class="missing" style="color:var(--green)">Applied on ${esc(t.applied)}</div>` : ""}
+      </div>
+      <div class="actions">
+        <div class="row">
+          <button data-letter="${esc(j.id)}">${j.cover_letter || edits[j.id]?.letter ? "Cover letter" : "Write letter"}</button>
+          <a class="btn primary" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Apply</a>
+        </div>
+        <select data-id="${esc(j.id)}">${STATUSES.map((x) => `<option${x === s ? " selected" : ""}>${x}</option>`).join("")}</select>
+      </div>
+    </article>`;
+  }).join("");
+}
+
+function renderAll() { renderStats(); renderChart(); renderSources(); renderTabs(); renderList(); }
+
+// ---------- Cover letter dialog ----------
+let current = null;
+function openLetter(id) {
+  const j = findJob(id); if (!j) return;
+  current = j;
+  const e = edits[id] || {};
+  $("dTitle").textContent = j.title;
+  $("dWho").textContent = `${j.company} · ${j.location} · ${j.source}`;
+  $("dEmail").value = e.email ?? j.recruiter_email ?? "";
+  $("dSubject").value = e.subject ?? (j.cover_subject || `Application for ${j.title} – Sairushi Gadakh`);
+  $("dLetter").value = e.letter ?? j.cover_letter ?? "";
+  $("dApply").href = j.url;
+  updateMail();
+  $("dlg").showModal();
+}
+function updateMail() {
+  const to = $("dEmail").value.trim();
+  $("dMail").href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent($("dSubject").value)}&body=${encodeURIComponent($("dLetter").value)}`;
+  $("dMail").style.opacity = to ? 1 : 0.6;
+  $("dMail").title = to ? "Opens your email app with this letter" : "No recruiter email – your email app opens without a recipient";
+}
+["dEmail", "dSubject", "dLetter"].forEach((id) => $(id).addEventListener("input", () => {
+  if (!current) return;
+  edits[current.id] = { email: $("dEmail").value, subject: $("dSubject").value, letter: $("dLetter").value, ts: Date.now() };
+  save(); updateMail();
+}));
+$("dCopy").onclick = async () => { try { await navigator.clipboard.writeText($("dLetter").value); toast("Cover letter copied"); } catch (e) { $("dLetter").select(); toast("Select and copy the text"); } };
+$("dClose").onclick = () => { $("dlg").close(); renderList(); };
+
+// ---------- Events ----------
+$("jobDate").max = todayStr();
+$("jobDate").value = selectedDate;
+const syncDateBtn = () => {
+  $("allDates").classList.toggle("on", !selectedDate);
+  $("today").classList.toggle("on", selectedDate === todayStr());
+};
+syncDateBtn();
+$("today").addEventListener("click", () => {
+  selectedDate = todayStr();
+  $("jobDate").value = selectedDate;
+  source = "";
+  syncDateBtn();
+  renderAll();
+});
+// Min score: type a number or drag the slider; remembered on this device
+const setMin = (v, store) => {
+  v = Math.max(0, Math.min(100, Math.round(+v || 0)));
+  $("min").value = v; $("minv").value = v;
+  if (store) { try { localStorage.setItem("jt-min", v); } catch (e) {} }
+  renderList();
+};
+$("min").addEventListener("input", () => setMin($("min").value, true));
+$("minv").addEventListener("change", () => setMin($("minv").value, true));
+$("minv").addEventListener("keyup", (e) => { if (e.key === "Enter") setMin($("minv").value, true); });
+$("jobDate").addEventListener("change", () => {
+  selectedDate = $("jobDate").value;
+  source = "";
+  syncDateBtn();
+  renderAll();
+});
+$("allDates").addEventListener("click", () => {
+  selectedDate = "";
+  $("jobDate").value = "";
+  source = "";
+  syncDateBtn();
+  renderAll();
+});
+document.addEventListener("click", (e) => {
+  const st = e.target.closest("[data-tab]"); if (st) {
+    if (st.dataset.tab === "today") {
+      selectedDate = todayStr();
+      $("jobDate").value = selectedDate;
+      tab = "all";
+      source = "";
+      syncDateBtn();
+      renderAll();
+    } else {
+      tab = st.dataset.tab;
+      renderTabs();
+      renderList();
+    }
+    window.scrollTo({ top: $("tabs").offsetTop - 10, behavior: "smooth" });
+  }
+  const ch = e.target.closest("[data-src]"); if (ch) { source = ch.dataset.src; renderSources(); renderList(); }
+  const lt = e.target.closest("[data-letter]"); if (lt) openLetter(lt.dataset.letter);
+  const vw = e.target.closest("[data-view]"); if (vw) { view = vw.dataset.view; try { localStorage.setItem("jt-view", view); } catch (err) {} syncView(); renderList(); }
+  const th = e.target.closest("[data-sortcol]"); if (th) {
+    const k = th.dataset.sortcol;
+    tSort = tSort.key === k ? { key: k, dir: -tSort.dir } : { key: k, dir: k === "posted" || k === "score" ? -1 : 1 };
+    renderList();
+  }
+});
+syncView();
+$("list").addEventListener("change", (e) => {
+  if (e.target.tagName !== "SELECT") return;
+  const id = e.target.dataset.id, s = e.target.value, prev = tracker[id] || {};
+  const j = findJob(id) || {};
+  if (s === "New") {
+    tracker[id] = { s: "New", at: todayStr(), ts: Date.now() }; // kept (not deleted) so other devices learn about the reset
+  } else {
+    tracker[id] = { s, at: todayStr(), ts: Date.now(),
+      applied: prev.applied || (["Applied", "Interview", "Offer"].includes(s) ? todayStr() : undefined),
+      j: { title: j.title, company: j.company, location: j.location, url: j.url, source: j.source, score: j.score, posted: j.posted } };
+  }
+  save(); renderAll(); toast(`Marked as ${s}`);
+});
+["q", "sort"].forEach((id) => $(id).addEventListener("input", renderList));
+
+$("export").onclick = () => {
+  const blob = new Blob([JSON.stringify({ tracker, edits, exported: new Date().toISOString() }, null, 1)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `job-tracker-backup-${todayStr()}.json`; a.click();
+};
+$("import").onclick = () => $("importFile").click();
+$("importFile").onchange = async (e) => {
+  try {
+    const d = JSON.parse(await e.target.files[0].text());
+    tracker = mergeMaps(tracker, d.tracker); edits = mergeMaps(edits, d.edits);
+    save(); renderAll(); toast("Statuses restored");
+  } catch (err) { toast("That file is not a valid backup"); }
+};
+
+// ---------- Find jobs now: GitHub's own "Run workflow" page ----------
+// No tokens anywhere: GitHub runs the Job Agent because you're signed in on github.com.
+// This page then checks jobs.json every 30 seconds and loads the new jobs when they arrive.
+try { localStorage.removeItem("jt-sync"); localStorage.removeItem("jt-run"); } catch (e) {} // older versions kept tokens here
+function mergeMaps(a, b) {
+  const out = { ...(a || {}) };
+  for (const [k, v] of Object.entries(b || {})) if (!out[k] || (v?.ts || 0) > (out[k]?.ts || 0)) out[k] = v;
+  return out;
+}
+// This site's repo, from its address: https://OWNER.github.io/REPO/
+const siteRepo = () => {
+  const owner = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "sairushi-gadakh";
+  const repo = location.hostname.endsWith(".github.io") ? location.pathname.split("/").filter(Boolean)[0] || "job-finder" : "job-finder";
+  return `${owner}/${repo}`;
+};
+$("runBtn").href = `https://github.com/${siteRepo()}/actions/workflows/job-agent.yml`;
+let watchTimer = null;
+function runNote(text, isErr, url) {
+  $("runStatus").hidden = !text; $("runStatus").classList.toggle("err", !!isErr);
+  $("runText").textContent = text || "";
+  $("runLink").hidden = !url; if (url) $("runLink").href = url;
+}
+function watchForNewJobs(since) {
+  clearTimeout(watchTimer);
+  const before = data.updated_at;
+  const tick = async () => {
+    const mins = Math.floor((Date.now() - since) / 60000);
+    const d = await loadJobs(true);
+    if (d && d.updated_at && d.updated_at !== before) {
+      try { localStorage.removeItem("jt-watch-since"); } catch (e) {}
+      runNote("New jobs are loaded.", false); toast("New jobs loaded");
+      setTimeout(() => runNote(""), 15000);
+      return;
+    }
+    if (Date.now() - since > 25 * 60000) {
+      try { localStorage.removeItem("jt-watch-since"); } catch (e) {}
+      runNote("No new jobs yet. If you started a run, check it on GitHub.", true, $("runBtn").href);
+      return;
+    }
+    runNote(`Waiting for the search to finish (${mins} min). It usually takes 3–6 minutes; new jobs load here by themselves.`, false, $("runBtn").href);
+    watchTimer = setTimeout(tick, 30000);
+  };
+  runNote("On GitHub, tap Run workflow, then Run workflow again to confirm. New jobs will load here by themselves.", false, $("runBtn").href);
+  watchTimer = setTimeout(tick, 30000);
+}
+$("runBtn").addEventListener("click", () => {
+  const since = Date.now();
+  try { localStorage.setItem("jt-watch-since", String(since)); } catch (e) {}
+  watchForNewJobs(since);
+});
+function resumeWatch() {
+  let since = 0;
+  try { since = +localStorage.getItem("jt-watch-since") || 0; } catch (e) {}
+  if (since && Date.now() - since < 25 * 60000) watchForNewJobs(since);
+}
+
+// ---------- Resume attachment ----------
+const RESUME = "resume/Resume.pdf", RESUME_NAME = "Resume.pdf";
+function downloadResume() {
+  const a = document.createElement("a"); a.href = RESUME; a.download = RESUME_NAME; document.body.appendChild(a); a.click(); a.remove();
+}
+// Phone / tablet / Windows: the share sheet opens Gmail or Outlook with the PDF attached.
+// Elsewhere: the resume downloads and your email app opens with the letter, ready to attach.
+$("dShare").onclick = async () => {
+  const to = $("dEmail").value.trim(), subject = $("dSubject").value, body = $("dLetter").value;
+  if (!body.trim()) { toast("Write or paste a letter first"); return; }
+  try {
+    const blob = await (await fetch(RESUME)).blob();
+    const file = new File([blob], RESUME_NAME, { type: "application/pdf" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      if (to) { try { await navigator.clipboard.writeText(to); } catch (e) {} }
+      await navigator.share({ files: [file], title: subject, text: body });
+      if (to) toast("Recruiter email copied – paste it in To");
+      return;
+    }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  downloadResume();
+  location.href = $("dMail").href;
+  toast("Resume downloaded – attach it to the email that opened");
+};
+
+// ---------- Jobs | AI News switch ----------
+let show = location.hash === "#news" ? "news" : "jobs";
+function setShow(v, push) {
+  show = v;
+  $("jobsView").hidden = v !== "jobs"; $("newsView").hidden = v !== "news";
+  document.querySelectorAll("[data-show]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.show === v)));
+  if (push) history.replaceState(null, "", v === "news" ? "#news" : location.pathname + location.search);
+  if (v === "news") renderNews();
+}
+document.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => setShow(b.dataset.show, true)));
+addEventListener("hashchange", () => setShow(location.hash === "#news" ? "news" : "jobs", false));
+
+// ---------- AI News ----------
+const CATS = [
+  ["Upcoming", "#7c3aed"], ["Launch & update", "#2563eb"], ["Funding & deals", "#1f8a4c"],
+  ["Policy & rules", "#b45309"], ["Jobs & skills", "#0e7490"], ["Research", "#475569"], ["Other", "#64748b"],
+];
+const catColor = (c) => (CATS.find((x) => x[0] === c) || CATS[6])[1];
+let nf = { company: "", country: "", days: 7, cat: "", q: "" };
+try { nf = { ...nf, ...JSON.parse(localStorage.getItem("jt-news") || "{}") }; } catch (e) {}
+const saveNf = () => { try { localStorage.setItem("jt-news", JSON.stringify(nf)); } catch (e) {} };
+const news = () => (data.news && Array.isArray(data.news.items) ? data.news.items : []).filter((n) => n && safeJobUrl(n.url));
+const istNow = () => new Date().toLocaleString("sv-SE", { timeZone: "Asia/Kolkata" }).slice(0, 16);
+const hoursAgo = (p) => {
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(p || "")) return null;
+  return (Date.parse(istNow().replace(" ", "T") + ":00Z") - Date.parse(p.replace(" ", "T") + ":00Z")) / 3600000;
+};
+const agoText = (p) => {
+  const h = hoursAgo(p);
+  if (h === null) return "";
+  if (h < 1) return h < 0.05 ? "just now" : `${Math.round(h * 60)} min ago`;
+  if (h < 24) return `${Math.floor(h)} h ago`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "yesterday" : `${d} days ago`;
+};
+const inPeriod = (n) => { const h = hoursAgo(n.published); return h === null || h <= nf.days * 24; };
+// Every filter except the one named, so each dropdown shows counts for the other choices
+const newsFiltered = (except) => news().filter((n) => inPeriod(n) &&
+  (except === "company" || !nf.company || (n.companies || []).includes(nf.company)) &&
+  (except === "country" || !nf.country || (n.countries || []).includes(nf.country)) &&
+  (except === "cat" || !nf.cat || n.category === nf.cat) &&
+  (!nf.q || `${n.title} ${n.source}`.toLowerCase().includes(nf.q.toLowerCase())));
+
+function fillSelect(id, names, key, label) {
+  const pool = newsFiltered(key), count = (v) => pool.filter((n) => (n[key === "company" ? "companies" : "countries"] || []).includes(v)).length;
+  $(id).innerHTML = `<option value="">${label} (${pool.length})</option>` +
+    names.map((v) => `<option value="${esc(v)}"${nf[key] === v ? " selected" : ""}>${esc(v)} (${count(v)})</option>`).join("");
+}
+
+function renderNews() {
+  if (!$("newsView") || $("newsView").hidden) return;
+  const N = data.news || {};
+  const all = news();
+  const companies = Array.isArray(N.companies) && N.companies.length ? N.companies : [...new Set(all.flatMap((n) => n.companies || []))].sort();
+  const countries = Array.isArray(N.countries) && N.countries.length ? N.countries : [...new Set(all.flatMap((n) => n.countries || []))].sort();
+  fillSelect("nCompany", companies, "company", "All companies");
+  fillSelect("nCountry", countries, "country", "All countries");
+  $("nDays").value = String(nf.days); $("nq").value = nf.q;
+
+  // Type tiles (click to filter)
+  const pool = newsFiltered("cat");
+  $("nStats").innerHTML = `<button type="button" data-cat="" aria-pressed="${!nf.cat}"><div class="n">${pool.length}</div><div class="l">All stories</div></button>` +
+    CATS.filter(([c]) => c !== "Other").map(([c, col]) => `<button type="button" data-cat="${esc(c)}" aria-pressed="${nf.cat === c}"><div class="n" style="color:${col}">${pool.filter((n) => n.category === c).length}</div><div class="l">${esc(c)}</div></button>`).join("");
+
+  // Briefing (written by AI from the stored headlines; each point links to its stories)
+  const byId = new Map(all.map((n) => [n.id, n]));
+  const pts = (list) => (Array.isArray(list) ? list : []).map((p) => {
+    const links = (p.ids || []).map((id) => byId.get(id)).filter(Boolean)
+      .map((n) => `<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.source || "source")}</a>`).join(" ");
+    return `<li>${esc(p.text)}${links}</li>`;
+  }).join("");
+  const b = N.brief || {};
+  $("brief").innerHTML = pts(b.points) || `<li style="list-style:none;margin-left:-18px;color:var(--muted)">${data.ai_enabled ? "The briefing appears after the next run." : "Add GROQ_API_KEY to get a daily AI briefing."}</li>`;
+  const upc = pts(b.upcoming) || all.filter((n) => n.category === "Upcoming").slice(0, 4)
+    .map((n) => `<li><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer" style="font-size:14px;margin:0;color:var(--ink)">${esc(n.title)}</a></li>`).join("");
+  $("upcoming").innerHTML = upc || '<li style="list-style:none;margin-left:-18px;color:var(--muted)">Nothing announced yet.</li>';
+  $("briefAt").textContent = b.at ? `· ${agoText(b.at)}` : "";
+
+  // Companies bar chart for the chosen period/country/type
+  const cpool = newsFiltered("company");
+  const cc = companies.map((c) => [c, cpool.filter((n) => (n.companies || []).includes(c)).length]).sort((a, b2) => b2[1] - a[1]);
+  const max = Math.max(1, ...cc.map((x) => x[1]));
+  $("coBars").innerHTML = cc.map(([c, k]) => `<button type="button" class="cobar" data-co="${esc(c)}" aria-pressed="${nf.company === c}" title="Show ${esc(c)} news"><span>${esc(c)}</span><span class="track"><span class="fill" style="width:${(k / max) * 100}%"></span></span><b>${k}</b></button>`).join("") || '<p class="note">No companies yet.</p>';
+
+  // Stories, grouped by day
+  const list = newsFiltered("").sort((a, b2) => (b2.published || "").localeCompare(a.published || ""));
+  if (!all.length) {
+    $("newsList").innerHTML = '<div class="empty">No AI news yet. It is added on the next run (▶ Find jobs now, or wait for the next automatic run).</div>';
+    return;
+  }
+  if (!list.length) { $("newsList").innerHTML = '<div class="empty">No stories match. Try another company or country, a longer period, or Clear filters.</div>'; return; }
+  let day = "", html = "";
+  const dayLabel = (d) => { const a = ageDays(d); return a === 0 ? "Today" : a === 1 ? "Yesterday" : new Date(d + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" }); };
+  for (const n of list.slice(0, 200)) {
+    const d = (n.published || n.first_seen || "").slice(0, 10);
+    if (d !== day) { day = d; html += `<h3 class="daygroup">${esc(d ? dayLabel(d) : "Undated")}</h3>`; }
+    html += `<article class="story">
+      <a class="h" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>
+      <div class="meta"><span class="cat" style="background:${catColor(n.category)}">${esc(n.category)}</span>
+        <span>${esc(n.source)}${n.published ? " · " + esc(agoText(n.published)) : ""}</span>
+        ${(n.companies || []).map((c) => `<button type="button" class="tag" data-co="${esc(c)}">${esc(c)}</button>`).join("")}
+        ${(n.countries || []).map((c) => `<button type="button" class="tag" data-ct="${esc(c)}">${esc(c)}</button>`).join("")}
+      </div>
+    </article>`;
+  }
+  if (list.length > 200) html += `<p class="note">Showing the newest 200 of ${list.length}. Narrow by company or country to see the rest.</p>`;
+  $("newsList").innerHTML = html;
+}
+const setNf = (k, v) => { nf[k] = v; saveNf(); renderNews(); };
+$("nCompany").addEventListener("change", (e) => setNf("company", e.target.value));
+$("nCountry").addEventListener("change", (e) => setNf("country", e.target.value));
+$("nDays").addEventListener("change", (e) => setNf("days", +e.target.value || 7));
+$("nq").addEventListener("input", (e) => setNf("q", e.target.value));
+$("nReset").addEventListener("click", () => { nf = { company: "", country: "", days: 7, cat: "", q: "" }; saveNf(); renderNews(); });
+$("newsView").addEventListener("click", (e) => {
+  const c = e.target.closest("[data-cat]"); if (c) setNf("cat", nf.cat === c.dataset.cat ? "" : c.dataset.cat);
+  const co = e.target.closest("[data-co]"); if (co) { setNf("company", nf.company === co.dataset.co ? "" : co.dataset.co); }
+  const ct = e.target.closest("[data-ct]"); if (ct) { setNf("country", nf.country === ct.dataset.ct ? "" : ct.dataset.ct); }
+});
+
+// ---------- PWA ----------
+function net() { $("offline").style.display = navigator.onLine ? "none" : "block"; }
+addEventListener("online", net); addEventListener("offline", net); net();
+let installEvt = null;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; $("install").style.display = "inline-flex"; });
+$("install").onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $("install").style.display = "none"; };
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+
+// ---------- Load ----------
+async function fetchJobs(bust) {
+  const r = await fetch(bust ? `jobs.json?t=${Date.now()}` : "jobs.json", { cache: "no-store" });
+  if (!r.ok) throw new Error("no jobs");
+  return r.json();
+}
+function loadJobs(bust) {
+  return fetchJobs(bust)
+  .then((d) => {
+    data = d;
+    // Show only jobs posted in the last N days (default 7). Jobs with no posting date are kept.
+    const maxAge = d.max_post_age_days || 10;
+    $("jobDate").min = new Date(Date.now() - maxAge * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    $("allDates").textContent = `Last ${maxAge} days`;
+    $("allDates").title = `Show every job posted in the last ${maxAge} days`;
+    let savedMin = null;
+    try { savedMin = localStorage.getItem("jt-min"); } catch (e) {}
+    const startMin = savedMin !== null ? +savedMin : (d.dashboard_min_score ?? 40);
+    $("min").value = startMin; $("minv").value = startMin;
+    data.jobs = (Array.isArray(d.jobs) ? d.jobs : [])
+      .filter((j) => {
+        if (!j || !safeJobUrl(j.url)) return false;
+        const age = ageDays(j.posted);
+        return age === null || age <= maxAge;
+      })
+      .map((j) => ({ ...j, url: safeJobUrl(j.url) }));
+    const upd = d.updated_at ? new Date(d.updated_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) : "–";
+    $("sub").textContent = `Updated ${upd} IST · auto-updates at ${(d.next_runs_ist || []).join(", ")} · ${d.ai_enabled ? "AI scoring + cover letters on" : "add GROQ_API_KEY for AI"}`;
+    renderAll(); renderNews();
+    return d;
+  })
+  .catch(() => {
+    if (bust) return null;
+    $("list").innerHTML = '<div class="empty">No job data yet. Click <b>▶ Find jobs now</b>, or in GitHub: Actions → “Job Agent” → Run workflow.</div>';
+    renderAll(); return null;
+  });
+}
+setShow(show, false);
+loadJobs().then(resumeWatch);
+</script>
+</body>
+</html>
