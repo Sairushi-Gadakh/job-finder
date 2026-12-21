@@ -513,7 +513,98 @@ impl Groq {
         self.exhausted.lock().unwrap().contains(model)
     }
 
+    async fn provider_chat(&self, provider: &str, messages: Value) -> Result<Reply> {
+        if provider == "claude" {
+            let key = env("CLAUDE_API_KEY");
+            if key.is_empty() {
+                return Err(anyhow!("CLAUDE_API_KEY missing"));
+            }
+            let msgs = messages.as_array().cloned().unwrap_or_default();
+            let system: String = msgs
+                .iter()
+                .filter(|m| m["role"] == "system")
+                .filter_map(|m| m["content"].as_str())
+                .collect::<Vec<_>>()
+                .join("\n\n");
+            let user_msgs: Vec<Value> = msgs
+                .into_iter()
+                .filter(|m| m["role"] != "system")
+                .collect();
+            let mut body = json!({
+                "model": "claude-3-5-haiku-latest",
+                "max_tokens": 2048,
+                "temperature": 0.2,
+                "messages": user_msgs
+            });
+            if !system.is_empty() {
+                body["system"] = json!(system);
+            }
+            let res = self
+                .http
+                .post("https://api.anthropic.com/v1/messages")
+                .header("x-api-key", &key)
+                .header("anthropic-version", "2023-06-01")
+                .json(&body)
+                .timeout(StdDuration::from_secs(180))
+                .send()
+                .await?;
+            let status = res.status().as_u16();
+            let response_body = read_limited_body(res, MAX_API_RESPONSE_BYTES).await?;
+            if status != 200 {
+                return Err(anyhow!("Claude HTTP {status}: {response_body}"));
+            }
+            let v: Value = serde_json::from_str(&response_body)?;
+            let text = v["content"][0]["text"]
+                .as_str()
+                .unwrap_or("")
+                .to_string();
+            return Ok(Reply { text, pages: vec![] });
+        }
+
+        let (base, key, model) = match provider {
+            "openai" => (
+                "https://api.openai.com/v1",
+                env("OPENAI_API_KEY"),
+                "gpt-4o-mini",
+            ),
+            "gemini" => (
+                "https://generativelanguage.googleapis.com/v1beta/openai",
+                env("GEMINI_API_KEY"),
+                "gemini-2.5-flash",
+            ),
+            _ => return Err(anyhow!("Unknown LLM_PROVIDER: {provider}")),
+        };
+        if key.is_empty() {
+            return Err(anyhow!("API key missing for provider {provider}"));
+        }
+        let body = json!({ "model": model, "temperature": 0.2, "messages": messages });
+        let res = self
+            .http
+            .post(format!("{base}/chat/completions"))
+            .bearer_auth(&key)
+            .json(&body)
+            .timeout(StdDuration::from_secs(180))
+            .send()
+            .await?;
+        let status = res.status().as_u16();
+        let response_body = read_limited_body(res, MAX_API_RESPONSE_BYTES).await?;
+        if status != 200 {
+            return Err(anyhow!("{provider} HTTP {status}: {response_body}"));
+        }
+        let v: Value = serde_json::from_str(&response_body)?;
+        let text = v["choices"][0]["message"]["content"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+        Ok(Reply { text, pages: vec![] })
+    }
+
     async fn chat(&self, model: &str, messages: Value, extra: Value) -> Result<Reply> {
+        let is_plain_chat = extra.as_object().map_or(true, |m| m.is_empty());
+        let provider = env("LLM_PROVIDER").to_lowercase();
+        if is_plain_chat && matches!(provider.as_str(), "openai" | "gemini" | "claude") {
+            return self.provider_chat(&provider, messages).await;
+        }
         if self.is_exhausted(model) {
             return Err(anyhow!("{model} daily limit used up"));
         }
