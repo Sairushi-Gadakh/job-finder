@@ -601,7 +601,7 @@ impl Groq {
     }
 
     async fn chat(&self, model: &str, messages: Value, extra: Value) -> Result<Reply> {
-        let is_plain_chat = extra.as_object().map_or(true, |m| m.is_empty());
+        let is_plain_chat = extra.as_object().is_none_or(|m| m.is_empty());
         let provider = env("LLM_PROVIDER").unwrap_or_default().to_lowercase();
         if is_plain_chat && matches!(provider.as_str(), "openai" | "gemini" | "claude") {
             return self.provider_chat(&provider, messages).await;
