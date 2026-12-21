@@ -93,6 +93,7 @@ jobs:
         run: cargo run --release --manifest-path agent/Cargo.toml
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          DASHBOARD_MIN_SCORE: ${{ secrets.DASHBOARD_MIN_SCORE }}
           SLOT: ${{ needs.check.outputs.slot }}
           PAGES_URL: ${{ needs.check.outputs.pages_url }}
 

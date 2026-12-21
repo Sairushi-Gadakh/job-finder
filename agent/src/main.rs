@@ -1,4 +1,4 @@
-﻿//! Job Agent (Rust)
+//! Job Agent (Rust)
 //! 1. Groq web search across public job listings and company sites
 //! 2. Merge with the previous run (from your live GitHub Pages site) and drop old jobs
 //! 3. Score new jobs against your profile (keywords + Groq AI)
@@ -1494,7 +1494,10 @@ async fn main() -> Result<()> {
         }
     }
     db.max_post_age_days = max_age;
-    db.dashboard_min_score = p.dashboard_min_score;
+    db.dashboard_min_score = std::env::var("DASHBOARD_MIN_SCORE")
+        .ok()
+        .and_then(|v| v.trim().parse::<i64>().ok())
+        .unwrap_or(p.dashboard_min_score);
     db.jobs
         .sort_by(|a, b| b.first_seen.cmp(&a.first_seen).then(b.score.cmp(&a.score)));
     db.runs.push(RunLog {
