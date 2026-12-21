@@ -526,10 +526,8 @@ impl Groq {
                 .filter_map(|m| m["content"].as_str())
                 .collect::<Vec<_>>()
                 .join("\n\n");
-            let user_msgs: Vec<Value> = msgs
-                .into_iter()
-                .filter(|m| m["role"] != "system")
-                .collect();
+            let user_msgs: Vec<Value> =
+                msgs.into_iter().filter(|m| m["role"] != "system").collect();
             let mut body = json!({
                 "model": "claude-3-5-haiku-latest",
                 "max_tokens": 2048,
@@ -554,11 +552,11 @@ impl Groq {
                 return Err(anyhow!("Claude HTTP {status}: {response_body}"));
             }
             let v: Value = serde_json::from_str(&response_body)?;
-            let text = v["content"][0]["text"]
-                .as_str()
-                .unwrap_or("")
-                .to_string();
-            return Ok(Reply { text, pages: vec![] });
+            let text = v["content"][0]["text"].as_str().unwrap_or("").to_string();
+            return Ok(Reply {
+                text,
+                pages: vec![],
+            });
         }
 
         let (base, key, model) = match provider {
@@ -596,7 +594,10 @@ impl Groq {
             .as_str()
             .unwrap_or("")
             .to_string();
-        Ok(Reply { text, pages: vec![] })
+        Ok(Reply {
+            text,
+            pages: vec![],
+        })
     }
 
     async fn chat(&self, model: &str, messages: Value, extra: Value) -> Result<Reply> {
