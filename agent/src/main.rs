@@ -147,6 +147,11 @@ struct Db {
     max_post_age_days: i64,
     #[serde(default)]
     dashboard_min_score: i64,
+    /// From profile.json, so the dashboard has no name or threshold written into it
+    #[serde(default)]
+    candidate_name: String,
+    #[serde(default)]
+    letter_min_score: i64,
     #[serde(default)]
     jobs: Vec<Job>,
     #[serde(default)]
@@ -357,6 +362,26 @@ fn find_email(text: &str) -> String {
 
 // ---------------- Scoring ----------------
 
+/// Points for the experience a listing asks for, compared with the candidate's own:
+/// +10 when the minimum asked is within reach (up to 1 year more than you have),
+/// −15 when it asks for clearly more (over 3 years more), 0 in between or when not stated.
+fn experience_points(text_lower: &str, experience_years: f32) -> i64 {
+    let Some(c) = Regex::new(r"(\d{1,2})\s*(?:\+|-|–|to)?\s*(?:\d{1,2})?\s*\+?\s*(?:years|yrs)")
+        .unwrap()
+        .captures(text_lower)
+    else {
+        return 0;
+    };
+    let min: f32 = c[1].parse().unwrap_or(0.0);
+    if min <= experience_years + 1.0 {
+        10
+    } else if min > experience_years + 3.0 {
+        -15
+    } else {
+        0
+    }
+}
+
 fn keyword_score(p: &Profile, j: &mut Job) {
     let text = format!("{} {} {}", j.title, j.summary, j.company).to_lowercase();
     let title = j.title.to_lowercase();
@@ -383,17 +408,7 @@ fn keyword_score(p: &Profile, j: &mut Job) {
     if p.domain_bonus.iter().any(|d| has_word(&text, d)) {
         score += 5;
     }
-    if let Some(c) = Regex::new(r"(\d{1,2})\s*(?:\+|-|to)?\s*(?:\d{1,2})?\s*\+?\s*(?:years|yrs)")
-        .unwrap()
-        .captures(&text)
-    {
-        let min: u32 = c[1].parse().unwrap_or(0);
-        if (7.0..=p.experience_years).contains(&(min as f32)) {
-            score += 10;
-        } else if min < 4 {
-            score -= 15;
-        }
-    }
+    score += experience_points(&text, p.experience_years);
     if p.exclude.iter().any(|x| text.contains(x.as_str())) {
         score -= 50;
     }
@@ -438,6 +453,25 @@ struct Groq {
     text_models: Vec<String>,
     /// Models that hit their daily limit during this run – skipped from then on
     exhausted: Mutex<HashSet<String>>,
+    /// LLM_PROVIDER set to openai / gemini / claude (with its key): used for scoring,
+    /// cover letters and the briefing. Groq is still used for web search, and as a fallback.
+    alt: Option<String>,
+}
+
+/// LLM_PROVIDER when it names another provider whose API key is set
+fn alt_provider() -> Option<String> {
+    let p = env("LLM_PROVIDER")?.trim().to_lowercase();
+    let key = match p.as_str() {
+        "openai" => "OPENAI_API_KEY",
+        "gemini" => "GEMINI_API_KEY",
+        "claude" | "anthropic" => "CLAUDE_API_KEY",
+        _ => return None,
+    };
+    if env(key).is_none() {
+        println!("LLM_PROVIDER is {p} but {key} is missing – using Groq");
+        return None;
+    }
+    Some(if p == "anthropic" { "claude".into() } else { p })
 }
 
 /// Groq reply: the text plus the web pages its search tool looked at
@@ -513,7 +547,12 @@ impl Groq {
         self.exhausted.lock().unwrap().contains(model)
     }
 
-    async fn provider_chat(&self, provider: &str, messages: Value) -> Result<Reply> {
+    async fn provider_chat(
+        &self,
+        provider: &str,
+        messages: Value,
+        max_tokens: u32,
+    ) -> Result<String> {
         if provider == "claude" {
             let key = env("CLAUDE_API_KEY").unwrap_or_default();
             if key.is_empty() {
@@ -529,8 +568,8 @@ impl Groq {
             let user_msgs: Vec<Value> =
                 msgs.into_iter().filter(|m| m["role"] != "system").collect();
             let mut body = json!({
-                "model": "claude-3-5-haiku-latest",
-                "max_tokens": 2048,
+                "model": "claude-haiku-5-5",
+                "max_tokens": max_tokens,
                 "temperature": 0.2,
                 "messages": user_msgs
             });
@@ -552,11 +591,17 @@ impl Groq {
                 return Err(anyhow!("Claude HTTP {status}: {response_body}"));
             }
             let v: Value = serde_json::from_str(&response_body)?;
-            let text = v["content"][0]["text"].as_str().unwrap_or("").to_string();
-            return Ok(Reply {
-                text,
-                pages: vec![],
-            });
+            let text = v["content"]
+                .as_array()
+                .map(|blocks| {
+                    blocks
+                        .iter()
+                        .filter_map(|b| b["text"].as_str())
+                        .collect::<Vec<_>>()
+                        .join("")
+                })
+                .unwrap_or_default();
+            return Ok(text);
         }
 
         let (base, key, model) = match provider {
@@ -575,7 +620,7 @@ impl Groq {
         if key.is_empty() {
             return Err(anyhow!("API key missing for provider {provider}"));
         }
-        let body = json!({ "model": model, "temperature": 0.2, "messages": messages });
+        let body = json!({ "model": model, "temperature": 0.2, "max_tokens": max_tokens, "messages": messages });
         let res = self
             .http
             .post(format!("{base}/chat/completions"))
@@ -590,21 +635,15 @@ impl Groq {
             return Err(anyhow!("{provider} HTTP {status}: {response_body}"));
         }
         let v: Value = serde_json::from_str(&response_body)?;
-        let text = v["choices"][0]["message"]["content"]
+        Ok(v["choices"][0]["message"]["content"]
             .as_str()
             .unwrap_or("")
-            .to_string();
-        Ok(Reply {
-            text,
-            pages: vec![],
-        })
+            .to_string())
     }
 
     async fn chat(&self, model: &str, messages: Value, extra: Value) -> Result<Reply> {
-        let is_plain_chat = extra.as_object().is_none_or(|m| m.is_empty());
-        let provider = env("LLM_PROVIDER").unwrap_or_default().to_lowercase();
-        if is_plain_chat && matches!(provider.as_str(), "openai" | "gemini" | "claude") {
-            return self.provider_chat(&provider, messages).await;
+        if self.key.is_empty() {
+            return Err(anyhow!("GROQ_API_KEY missing"));
         }
         if self.is_exhausted(model) {
             return Err(anyhow!("{model} daily limit used up"));
@@ -699,6 +738,17 @@ impl Groq {
         max_tokens: u32,
     ) -> Result<String> {
         let mut last = anyhow!("no model available");
+        if let Some(provider) = &self.alt {
+            match self.provider_chat(provider, messages.clone(), max_tokens).await {
+                Ok(text) if !text.trim().is_empty() => return Ok(text),
+                Ok(_) => last = anyhow!("{provider} gave an empty reply"),
+                Err(e) => last = e,
+            }
+            if self.key.is_empty() {
+                return Err(last);
+            }
+            println!("  {provider} failed ({last}) – trying Groq");
+        }
         for m in models {
             if self.is_exhausted(m) {
                 continue;
@@ -1316,14 +1366,19 @@ async fn main() -> Result<()> {
 
     // 2. Find jobs
     let key = env("GROQ_API_KEY");
-    let mut groq = key.map(|key| Groq {
+    let alt = alt_provider();
+    if let Some(a) = &alt {
+        println!("Scoring, cover letters and briefing use: {a}");
+    }
+    let mut groq = (key.is_some() || alt.is_some()).then(|| Groq {
         http: http.clone(),
-        key,
+        key: key.unwrap_or_default(),
         search_models: vec![],
         text_models: vec![],
         exhausted: Mutex::new(HashSet::new()),
+        alt,
     });
-    if let Some(g) = groq.as_mut() {
+    if let Some(g) = groq.as_mut().filter(|g| !g.key.is_empty()) {
         let models = g.available_models().await;
         println!("Groq models available to your key: {}", models.join(", "));
         let has = |m: &str| models.is_empty() || models.iter().any(|x| x == m);
@@ -1373,7 +1428,10 @@ async fn main() -> Result<()> {
     }
 
     let mut found: Vec<Job> = vec![];
-    if let Some(g) = groq.as_ref().filter(|_| !p.searches.is_empty()) {
+    if let Some(g) = groq
+        .as_ref()
+        .filter(|g| !g.key.is_empty() && !p.searches.is_empty())
+    {
         // Rotate through the search list: a few searches per run keeps inside the free daily tokens
         let slot = current_slot();
         let per_run = p.searches_per_run.max(1).min(p.searches.len().max(1));
@@ -1586,6 +1644,8 @@ async fn main() -> Result<()> {
         }
     }
     db.max_post_age_days = max_age;
+    db.candidate_name = p.name.clone();
+    db.letter_min_score = p.min_score_for_cover_letter;
     db.dashboard_min_score = std::env::var("DASHBOARD_MIN_SCORE")
         .ok()
         .and_then(|v| v.trim().parse::<i64>().ok())
@@ -1631,6 +1691,18 @@ mod tests {
         assert_eq!(post_age_days("3 days ago", today), Some(3));
         assert_eq!(post_age_days("30+ days ago", today), Some(30));
         assert_eq!(post_age_days("", today), None);
+    }
+    #[test]
+    fn experience_fit() {
+        // 1.5 years of experience
+        assert_eq!(experience_points("python, 1-3 years experience", 1.5), 10);
+        assert_eq!(experience_points("2+ years in ml", 1.5), 10);
+        assert_eq!(experience_points("3 to 5 yrs", 1.5), 0);
+        assert_eq!(experience_points("10+ years, lead role", 1.5), -15);
+        assert_eq!(experience_points("no experience stated", 1.5), 0);
+        // 9 years of experience
+        assert_eq!(experience_points("7-10 years", 9.0), 10);
+        assert_eq!(experience_points("15+ years", 9.0), -15);
     }
     #[test]
     fn phone_scrub() {

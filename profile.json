@@ -41,7 +41,6 @@
   "alert_feeds": [],
   "core_skills": [
     "python",
-    "r",
     "sql",
     "pandas",
     "numpy",
@@ -153,6 +152,7 @@
     "keep_days": 7,
     "max_items": 400,
     "ai_briefing": true,
+    "reader": "an associate data scientist working on ML, GenAI and agentic AI",
     "countries": [
       {
         "name": "India",

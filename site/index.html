@@ -14,156 +14,207 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Job Tracker">
 <style>
-  :root { --navy:#000633; --brand:#0053ED; --ink:#1d2430; --muted:#5b6576; --line:#e3e6eb; --bg:#f4f6f9; --green:#1f8a4c; --amber:#c98a00; --red:#c0392b; --blue:#2563eb; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  :root {
+    color-scheme: light dark;
+    --bg:#f4f6f9; --card:#fff; --card2:#f8f9fb; --soft:#eef2f7; --hover:#f5f8ff;
+    --ink:#1d2430; --muted:#5b6576; --line:#e3e6eb; --field:#cfd4dc;
+    --navy:#000633; --accent:#000633; --brand:#0053ED;
+    --green:#1f8a4c; --good:#1a7f45; --warnt:#9a6700; --bad:#c0392b; --blue:#2563eb; --purple:#7c3aed; --teal:#0e7490;
+    --good-bg:#e7f6ee; --warn-bg:#fff7e6; --warn-line:#f3d19c; --info-bg:#f1f5ff; --info-line:#d6e0f5;
+    --shadow:0 1px 2px rgba(16,24,40,.05); --lift:0 6px 18px rgba(16,24,40,.08);
+    --r:12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#0d1117; --card:#161b22; --card2:#1c2230; --soft:#222b3a; --hover:#1b2332;
+      --ink:#e6edf3; --muted:#9aa4b2; --line:#2a3240; --field:#3a4352;
+      --navy:#2f5bd3; --accent:#9dbcff; --brand:#6b9bff;
+      --green:#238636; --good:#4ac37b; --warnt:#e3b341; --bad:#ff7b72; --blue:#79a8ff; --purple:#b392f0; --teal:#4fc3d9;
+      --good-bg:rgba(46,160,67,.15); --warn-bg:rgba(187,128,9,.15); --warn-line:rgba(187,128,9,.4); --info-bg:rgba(56,139,253,.1); --info-line:rgba(56,139,253,.3);
+      --shadow:none; --lift:0 6px 18px rgba(0,0,0,.35);
+    }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased; }
   main { max-width:1180px; margin:0 auto; padding:20px 16px 60px; }
-  header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
-  h1 { margin:0; font-size:24px; }
-  .sub { margin:4px 0 0; color:var(--muted); font-size:13px; }
-  .hbtns { display:flex; gap:8px; flex-wrap:wrap; }
-  button, .btn { font:inherit; font-size:14px; border-radius:8px; padding:8px 14px; cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink); text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
-  .primary { background:var(--navy); color:#fff; border-color:var(--navy); }
+  :focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+  [hidden] { display:none !important; }
+
+  /* Header */
+  header { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .brandrow { display:flex; align-items:center; gap:12px; min-width:0; }
+  .logo { border-radius:10px; flex:none; }
+  h1 { margin:0; font-size:22px; letter-spacing:-.01em; }
+  .sub { margin:3px 0 0; color:var(--muted); font-size:13px; }
+  .hbtns { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  button, .btn { font:inherit; font-size:14px; border-radius:8px; padding:8px 14px; cursor:pointer; border:1px solid var(--line); background:var(--card); color:var(--ink); text-decoration:none; display:inline-flex; align-items:center; gap:6px; transition:border-color .15s, background .15s; }
+  button:hover, .btn:hover { border-color:var(--field); }
+  .primary, button.primary { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .primary:hover { filter:brightness(1.15); border-color:var(--navy); }
   .green { background:var(--green); color:#fff; border-color:var(--green); }
   #install { display:none; }
-  #offline { display:none; background:#fff4d6; color:#7a5600; padding:8px 12px; border-radius:8px; font-size:13px; margin-top:12px; }
+  .runbtn { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:8px; border:1px solid var(--green); background:var(--green); color:#fff; font-weight:700; text-decoration:none; }
+  .runbtn:hover { filter:brightness(1.1); }
+  .more { position:relative; }
+  .more summary { list-style:none; font-weight:700; letter-spacing:1px; }
+  .more summary::-webkit-details-marker { display:none; }
+  .more .menu { position:absolute; right:0; top:calc(100% + 6px); z-index:20; background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:var(--lift); padding:6px; display:grid; gap:2px; min-width:200px; }
+  .more .menu button { border:0; background:none; justify-content:flex-start; width:100%; }
+  .more .menu button:hover { background:var(--soft); }
+  .runstatus { margin:12px 0 0; padding:10px 14px; border-radius:10px; background:var(--good-bg); border:1px solid var(--good); color:var(--ink); font-size:14px; }
+  .runstatus.err { background:rgba(192,57,43,.1); border-color:var(--bad); }
+  .runstatus a { color:inherit; font-weight:700; margin-left:6px; }
+  #offline { display:none; background:var(--warn-bg); border:1px solid var(--warn-line); padding:8px 12px; border-radius:8px; font-size:13px; margin-top:12px; }
 
-  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(122px,1fr)); gap:10px; margin:18px 0; }
-  .stat { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; cursor:pointer; }
-  .stat:hover { border-color:var(--navy); }
-  .stat .n { font-size:26px; font-weight:700; }
-  .stat .l { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
+  /* Jobs | AI News switch */
+  .switch { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--card); margin-top:16px; }
+  .switch button { border:0; border-radius:0; padding:9px 20px; font-weight:600; background:none; }
+  .switch button[aria-pressed="true"] { background:var(--navy); color:#fff; }
 
+  /* Stat tiles */
+  .stats, .nstats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin:16px 0; }
+  .stat, .nstats button { display:block; text-align:left; background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:12px 14px; cursor:pointer; box-shadow:var(--shadow); }
+  .stat:hover, .nstats button:hover { border-color:var(--accent); }
+  .stat[aria-pressed="true"], .nstats button[aria-pressed="true"] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+  .stat .n, .nstats .n { font-size:26px; font-weight:700; line-height:1.15; font-variant-numeric:tabular-nums; }
+  .stat .l, .nstats .l { font-size:12px; color:var(--muted); font-weight:600; }
+  .stat .s { font-size:12px; color:var(--muted); margin-top:2px; }
+
+  /* Panels */
   .panels { display:grid; grid-template-columns:2fr 1fr; gap:10px; margin-bottom:14px; }
-  .panel { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
-  .panel h3 { margin:0 0 10px; font-size:14px; }
-  .bars { display:flex; align-items:flex-end; gap:6px; height:90px; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px 16px; box-shadow:var(--shadow); }
+  .panel h3 { margin:0 0 12px; font-size:14px; }
+  .panel h3 small { font-weight:400; color:var(--muted); }
+  .bars { display:flex; align-items:flex-end; gap:6px; height:96px; }
   .bar { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:10px; color:var(--muted); }
-  .bar div { width:100%; background:var(--navy); border-radius:4px 4px 0 0; min-height:2px; }
+  .bar div { width:100%; max-width:28px; background:var(--brand); border-radius:4px 4px 0 0; min-height:2px; opacity:.85; }
+  .bar.today div { opacity:1; }
   .bar b { font-size:11px; color:var(--ink); }
   .chips { display:flex; flex-wrap:wrap; gap:6px; }
-  .chip { font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  .chip { font:inherit; font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
   .chip.on { background:var(--navy); color:#fff; border-color:var(--navy); }
 
-  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 10px; }
-  .tab { padding:7px 12px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; font-size:14px; }
-  .tab.on { background:var(--navy); color:#fff; border-color:var(--navy); }
-  .tab span { opacity:.7; margin-left:4px; }
-  .bar2 { display:flex; gap:12px; flex-wrap:wrap; align-items:center; background:#fff; padding:10px 12px; border-radius:12px; border:1px solid var(--line); margin-bottom:12px; }
-  .bar2 label { font-size:14px; display:flex; gap:8px; align-items:center; }
-  input[type=text], input[type=date], select { border:1px solid #cfd4dc; border-radius:8px; padding:7px 9px; font-size:14px; background:#fff; }
-  #q { flex:1; min-width:200px; }
-
-  .job { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; display:grid; grid-template-columns:60px 1fr auto; gap:14px; margin-bottom:10px; }
-  .score { color:#fff; border-radius:12px; font-weight:700; font-size:20px; height:54px; display:flex; align-items:center; justify-content:center; }
-  .title { font-weight:600; font-size:16px; color:var(--navy); text-decoration:none; }
-  .meta { font-size:13px; color:#3c4657; margin-top:3px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
-  .src { font-size:11px; padding:2px 8px; border-radius:999px; background:#eef2f7; color:var(--navy); font-weight:600; }
-  .new { font-size:11px; padding:2px 8px; border-radius:999px; background:#e7f6ee; color:var(--green); font-weight:700; }
-  .reason { font-size:13px; margin-top:6px; }
-  .missing { font-size:12px; color:#8a5a00; margin-top:3px; }
-  .actions { display:grid; gap:6px; justify-items:end; align-content:start; }
-  .actions .row { display:flex; gap:6px; }
-
-  dialog { border:0; border-radius:14px; padding:0; width:min(680px,94vw); box-shadow:0 20px 60px rgba(0,0,0,.25); }
-  dialog::backdrop { background:rgba(15,23,42,.45); }
-  .dlg { padding:18px; }
-  .dlg h2 { margin:0 0 4px; font-size:18px; }
-  .dlg .who { color:var(--muted); font-size:13px; margin-bottom:12px; }
-  .dlg label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
-  .dlg input, .dlg textarea { width:100%; border:1px solid #cfd4dc; border-radius:8px; padding:9px; font:inherit; font-size:14px; margin:4px 0 12px; }
-  .dlg textarea { min-height:260px; resize:vertical; line-height:1.45; }
-  .dlg .foot { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
-  .empty { background:#fff; border:1px dashed #cfd4dc; border-radius:12px; padding:24px; text-align:center; color:var(--muted); }
-  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:8px; font-size:14px; display:none; }
-
-  @media (max-width:760px) {
-    .stats { grid-template-columns:repeat(4,1fr); gap:6px; }
-    .stat { padding:8px; border-radius:10px; }
-    .stat .n { font-size:20px; }
-    .stat .l { font-size:9px; letter-spacing:0; }
-    h1 { font-size:21px; }
-    .panels { grid-template-columns:1fr; }
-    .job { grid-template-columns:52px 1fr; }
-    .actions { grid-column:1 / -1; justify-items:start; }
-  }
-  .brandrow { display:flex; align-items:center; gap:12px; }
-  .logo { border-radius:10px; flex:none; }
+  /* Tabs + filters */
+  .tabrow { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin:6px 0 10px; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .tab { padding:7px 12px; font-size:14px; }
+  .tab[aria-pressed="true"] { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .tab span { opacity:.7; margin-left:2px; font-variant-numeric:tabular-nums; }
+  .bar2 { display:flex; gap:10px 12px; flex-wrap:wrap; align-items:center; background:var(--card); padding:10px 12px; border-radius:var(--r); border:1px solid var(--line); margin-bottom:12px; box-shadow:var(--shadow); }
+  .bar2 label { font-size:14px; display:flex; gap:8px; align-items:center; color:var(--muted); }
+  input[type=text], input[type=date], input[type=number], select { font:inherit; border:1px solid var(--field); border-radius:8px; padding:7px 9px; font-size:14px; background:var(--card); color:var(--ink); }
+  #q, #nq { flex:1; min-width:160px; }
+  #minv { width:60px; }
+  #min { width:110px; }
   #allDates.on, #today.on { background:var(--navy); color:#fff; border-color:var(--navy); }
-  #minv { width:64px; border:1px solid #cfd4dc; border-radius:8px; padding:6px 8px; font-size:14px; }
   .view { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
   .view button { border:0; border-radius:0; padding:7px 12px; }
   .view button.on { background:var(--navy); color:#fff; }
-  .tablewrap { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:auto; }
+  @media (min-width:761px) {
+    .filters { position:sticky; top:8px; z-index:10; box-shadow:var(--lift); }
+  }
+
+  /* Job cards */
+  .job { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px 16px; display:grid; grid-template-columns:58px 1fr auto; gap:14px; margin-bottom:10px; box-shadow:var(--shadow); transition:border-color .15s, box-shadow .15s; }
+  .job:hover { border-color:var(--field); box-shadow:var(--lift); }
+  .job[data-status="Applied"], .job[data-status="Interview"], .job[data-status="Offer"] { border-left:3px solid var(--good); }
+  .score { color:#fff; border-radius:10px; font-weight:700; font-size:20px; height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; font-variant-numeric:tabular-nums; }
+  .score small { font-size:10px; font-weight:600; opacity:.85; margin-top:4px; text-transform:uppercase; letter-spacing:.04em; }
+  .title { font-weight:650; font-size:16px; color:var(--accent); text-decoration:none; line-height:1.3; }
+  .title:hover { text-decoration:underline; }
+  .co { font-size:14px; font-weight:600; margin-top:3px; }
+  .co span { font-weight:400; color:var(--muted); }
+  .meta { font-size:13px; color:var(--muted); margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .src { font-size:11px; padding:2px 8px; border-radius:999px; background:var(--soft); color:var(--accent); font-weight:600; }
+  .new { font-size:11px; padding:2px 8px; border-radius:999px; background:var(--good-bg); color:var(--good); font-weight:700; }
+  .reason { font-size:13px; margin-top:8px; line-height:1.45; }
+  .missing { font-size:12px; color:var(--warnt); margin-top:4px; }
+  .done { font-size:12px; color:var(--good); margin-top:4px; font-weight:600; }
+  .actions { display:grid; gap:6px; justify-items:end; align-content:start; }
+  .actions .row { display:flex; gap:6px; }
+  select.status { font-weight:600; }
+  select.status[data-s="Shortlisted"] { border-color:var(--blue); color:var(--blue); }
+  select.status[data-s="Applied"], select.status[data-s="Interview"], select.status[data-s="Offer"] { border-color:var(--good); color:var(--good); }
+  select.status[data-s="Rejected"], select.status[data-s="Not interested"] { color:var(--muted); }
+  .empty { background:var(--card); border:1px dashed var(--field); border-radius:var(--r); padding:28px; text-align:center; color:var(--muted); }
+  .skel { height:96px; border-radius:var(--r); margin-bottom:10px; background:linear-gradient(90deg,var(--card) 0%,var(--soft) 50%,var(--card) 100%); background-size:200% 100%; animation:sh 1.2s linear infinite; border:1px solid var(--line); }
+  @keyframes sh { to { background-position:-200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .skel { animation:none; } * { transition:none !important; } }
+
+  /* Table view */
+  .tablewrap { background:var(--card); border:1px solid var(--line); border-radius:var(--r); overflow:auto; }
   table.grid { width:100%; border-collapse:collapse; font-size:14px; }
-  .grid th { position:sticky; top:0; background:#f8f9fb; text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); padding:10px; border-bottom:1px solid var(--line); white-space:nowrap; cursor:pointer; user-select:none; }
-  .grid th[aria-sort] { color:var(--navy); }
+  .grid th { position:sticky; top:0; background:var(--card2); text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); padding:10px; border-bottom:1px solid var(--line); white-space:nowrap; cursor:pointer; user-select:none; }
+  .grid th[aria-sort] { color:var(--accent); }
   .grid th[aria-sort="ascending"]::after { content:" ▲"; }
   .grid th[aria-sort="descending"]::after { content:" ▼"; }
   .grid th.nosort { cursor:default; }
   .grid td { padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
   .grid tr:last-child td { border-bottom:0; }
-  .grid tr:hover td { background:#f8faff; }
+  .grid tr:hover td { background:var(--hover); }
   .grid .sc { display:inline-block; min-width:34px; text-align:center; color:#fff; font-weight:700; border-radius:6px; padding:3px 6px; }
   .grid .tt { font-weight:600; color:var(--ink); text-decoration:none; }
   .grid .tt:hover { text-decoration:underline; }
   .grid .nowrap { white-space:nowrap; }
   .grid select { padding:4px 6px; font-size:13px; }
   .grid .btn, .grid button { padding:5px 10px; font-size:13px; }
-  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#9aa3b2; vertical-align:middle; }
-  .dot.ok { background:#1f8a4c; } .dot.busy { background:#c98a00; } .dot.err { background:#d93025; }
-  .steps { margin:8px 0 4px 18px; padding:0; font-size:14px; line-height:1.5; }
-  .steps li { margin-bottom:6px; }
-  .note { font-size:12px; color:var(--muted); margin:6px 0 0; }
-  code { background:#f1f3f7; border-radius:4px; padding:1px 5px; font-size:13px; }
-  button.primary { background:var(--navy); color:#fff; border-color:var(--navy); }
-  [hidden] { display:none !important; }
-  .runbtn { display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:8px; border:1px solid #1f8a4c; background:#1f8a4c; color:#fff; font-weight:700; text-decoration:none; }
-  .runbtn:hover { background:#17703d; }
-  .runstatus { max-width:1180px; margin:10px auto 0; padding:10px 14px; border-radius:10px; background:#eaf6ef; border:1px solid #b8dfc8; color:#14532d; font-size:14px; }
-  .runstatus.err { background:#fdecec; border-color:#f3b9b9; color:#7f1d1d; }
-  .runstatus a { color:inherit; font-weight:700; margin-left:6px; }
-  .runbtn:disabled { opacity:.75; cursor:wait; }
-  .runlog { font-size:13px; color:var(--muted); margin-top:8px; min-height:18px; }
-  /* View switch: Jobs | AI News */
-  .switch { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; margin-top:14px; }
-  .switch button { border:0; border-radius:0; padding:9px 18px; font-weight:600; }
-  .switch button[aria-pressed="true"] { background:var(--navy); color:#fff; }
-  .resumebtn { border-color:var(--navy); color:var(--navy); font-weight:600; }
-  .attach { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; background:#f1f5ff; border:1px solid #d6e0f5; border-radius:8px; padding:8px 10px; margin:0 0 12px; }
-  .attach a { color:var(--navy); font-weight:600; }
+
+  /* Cover letter dialog */
+  dialog { border:1px solid var(--line); border-radius:14px; padding:0; width:min(680px,94vw); background:var(--card); color:var(--ink); box-shadow:0 20px 60px rgba(0,0,0,.3); }
+  dialog::backdrop { background:rgba(15,23,42,.5); }
+  .dlg { padding:20px; }
+  .dlg h2 { margin:0 0 4px; font-size:18px; }
+  .dlg .who { color:var(--muted); font-size:13px; margin-bottom:14px; }
+  .dlg label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; font-weight:600; }
+  .dlg input, .dlg textarea { width:100%; border:1px solid var(--field); border-radius:8px; padding:9px; font:inherit; font-size:14px; margin:4px 0 12px; background:var(--card); color:var(--ink); }
+  .dlg textarea { min-height:260px; resize:vertical; line-height:1.5; }
+  .dlg .foot { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  .attach { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; background:var(--info-bg); border:1px solid var(--info-line); border-radius:8px; padding:8px 10px; margin:0 0 14px; }
+  .attach a { color:var(--accent); font-weight:600; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translate(-50%,12px); background:#1d2430; color:#fff; padding:10px 16px; border-radius:8px; font-size:14px; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; box-shadow:var(--lift); }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
+
   /* AI News */
-  .nstats { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin:18px 0; }
-  .nstats button { display:block; text-align:left; padding:12px 14px; border-radius:12px; background:#fff; }
-  .nstats button[aria-pressed="true"] { border-color:var(--navy); box-shadow:inset 0 0 0 1px var(--navy); }
-  .nstats .n { font-size:26px; font-weight:700; }
-  .nstats .l { font-size:12px; color:var(--muted); }
   .brief { margin:0; padding-left:18px; font-size:14px; line-height:1.5; }
   .brief li { margin-bottom:6px; }
   .brief a { font-size:12px; color:var(--brand); margin-left:4px; }
-  .panel h3 small { font-weight:400; color:var(--muted); }
-  .cobars { display:grid; gap:6px; }
-  .cobar { display:grid; grid-template-columns:90px 1fr 32px; align-items:center; gap:8px; font-size:13px; padding:2px 4px; border:0; background:none; border-radius:6px; text-align:left; }
-  .cobar:hover, .cobar[aria-pressed="true"] { background:#eef2f7; }
-  .cobar span.track { height:10px; background:#eef0f4; border-radius:5px; overflow:hidden; }
+  .brief .none { list-style:none; margin-left:-18px; color:var(--muted); }
+  .cobars { display:grid; gap:4px; }
+  .cobar { display:grid; grid-template-columns:90px 1fr 32px; align-items:center; gap:8px; font-size:13px; padding:4px 6px; border:0; background:none; border-radius:6px; text-align:left; }
+  .cobar:hover, .cobar[aria-pressed="true"] { background:var(--soft); }
+  .cobar span.track { height:10px; background:var(--soft); border-radius:5px; overflow:hidden; }
   .cobar span.fill { display:block; height:100%; background:var(--brand); border-radius:5px; }
-  .cobar b { text-align:right; }
-  .story { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:8px; }
+  .cobar b { text-align:right; font-variant-numeric:tabular-nums; }
+  .story { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:12px 14px; margin-bottom:8px; box-shadow:var(--shadow); }
   .story a.h { font-weight:600; font-size:15px; color:var(--ink); text-decoration:none; line-height:1.35; }
   .story a.h:hover { text-decoration:underline; }
-  .story .meta { margin-top:6px; }
   .cat { font-size:11px; padding:2px 8px; border-radius:999px; font-weight:700; color:#fff; }
-  .tag { font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
-  .tag:hover { border-color:var(--navy); }
+  .tag { font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  .tag:hover { border-color:var(--accent); }
+  .daygroup { font-size:13px; font-weight:700; color:var(--muted); margin:18px 0 8px; text-transform:uppercase; letter-spacing:.04em; }
+  .note { font-size:12px; color:var(--muted); margin:6px 0 0; }
+  .warn { background:var(--warn-bg); border:1px solid var(--warn-line); border-radius:8px; padding:8px 10px; font-size:13px; margin:8px 0; }
+  code { background:var(--soft); border-radius:4px; padding:1px 5px; font-size:13px; }
+
+  /* Phones */
   @media (max-width:760px) {
-    .nstats { grid-template-columns:repeat(4,1fr); gap:6px; }
-    .nstats button { padding:8px; border-radius:10px; }
-    .nstats .n { font-size:20px; }
-    .nstats .l { font-size:10px; }
+    main { padding:14px 12px 60px; }
+    h1 { font-size:20px; }
+    .hbtns { width:100%; }
+    .runbtn { flex:1; justify-content:center; }
+    .stats, .nstats { grid-template-columns:repeat(3,1fr); gap:6px; }
+    .stat, .nstats button { padding:9px 10px; border-radius:10px; }
+    .stat .n, .nstats .n { font-size:20px; }
+    .stat .l, .nstats .l { font-size:11px; }
+    .stat .s { display:none; }
+    .panels { grid-template-columns:1fr; }
+    .bar2 { gap:8px; }
+    #q, #nq { order:-1; flex-basis:100%; }
+    .job { grid-template-columns:50px 1fr; padding:12px; gap:12px; }
+    .score { height:50px; font-size:18px; }
+    .actions { grid-column:1 / -1; justify-items:stretch; grid-template-columns:1fr auto; align-items:center; }
     .cobar { grid-template-columns:80px 1fr 28px; }
   }
-  .daygroup { font-size:13px; font-weight:700; color:var(--muted); margin:16px 0 8px; }
-  .warn { background:#fff7e6; border:1px solid #f3d19c; border-radius:8px; padding:8px 10px; font-size:13px; margin:8px 0; }
 </style>
 </head>
 <body>
@@ -173,15 +224,20 @@
       <img src="icons/icon.svg" alt="" width="40" height="40" class="logo">
       <div>
       <h1>Job Tracker</h1>
-      <p class="sub" id="sub">.NET + Agentic AI roles · Sairushi Gadakh</p>
+      <p class="sub" id="sub">Data Science + GenAI roles · Sairushi Gadakh</p>
       </div>
     </div>
     <div class="hbtns">
       <a id="runBtn" class="runbtn" target="_blank" rel="noopener noreferrer" title="Opens GitHub. Tap Run workflow there; new jobs load here by themselves.">▶ Find jobs now</a>
-      <a class="btn resumebtn" href="resume/Resume.pdf" download title="Download the resume that goes with every application">📎 Resume</a>
+      <a class="btn" href="resume/Resume.pdf" download title="Download the resume that goes with every application">📎 Resume</a>
       <button id="install" class="green">Install app</button>
-      <button id="export" title="Save your Applied / Interview statuses to a file">Backup</button>
-      <button id="import" title="Load statuses from a backup file">Restore</button>
+      <details class="more" id="more">
+        <summary class="btn" aria-label="More options" title="More options">⋯</summary>
+        <div class="menu">
+          <button id="export" type="button" title="Save your Applied / Interview statuses to a file">⬇ Backup statuses</button>
+          <button id="import" type="button" title="Load statuses from a backup file">⬆ Restore from backup</button>
+        </div>
+      </details>
       <input type="file" id="importFile" accept="application/json" hidden>
     </div>
   </header>
@@ -205,20 +261,22 @@
     </div>
   </section>
 
-  <div class="tabs" id="tabs"></div>
-  <div class="bar2">
+  <div class="tabrow">
+    <div class="tabs" id="tabs"></div>
+    <div class="view" role="group" aria-label="View">
+      <button type="button" data-view="cards">Cards</button><button type="button" data-view="table">Table</button>
+    </div>
+  </div>
+  <div class="bar2 filters">
     <label>Posted on <input type="date" id="jobDate" aria-label="Show jobs posted on this date"></label>
     <button id="today" type="button" title="Show jobs posted today">Today</button>
     <button id="allDates" type="button" title="Show every job kept (last 10 days)">Last 10 days</button>
     <label>Min score <input type="number" id="minv" min="0" max="100" step="1" value="40" aria-label="Minimum score"> <input type="range" id="min" min="0" max="100" step="1" value="40" aria-label="Minimum score slider"></label>
     <input type="text" id="q" placeholder="Search title, company, city…">
     <label>Sort <select id="sort"><option value="date">Newest posted</option><option value="score">Best match</option></select></label>
-    <div class="view" role="group" aria-label="View">
-      <button type="button" data-view="cards">Cards</button><button type="button" data-view="table">Table</button>
-    </div>
   </div>
 
-  <div id="list"><div class="empty">Loading jobs…</div></div>
+  <div id="list" aria-busy="true"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
   </div>
 
   <div id="newsView" hidden>
@@ -242,7 +300,7 @@
       <input type="text" id="nq" placeholder="Search headlines…" aria-label="Search headlines">
       <button type="button" id="nReset">Clear filters</button>
     </div>
-    <div id="newsList"><div class="empty">Loading AI news…</div></div>
+    <div id="newsList"><div class="skel"></div><div class="skel"></div></div>
   </div>
 </main>
 
@@ -255,8 +313,8 @@
     <label>Subject</label>
     <input id="dSubject">
     <label>Cover letter / email</label>
-    <textarea id="dLetter" placeholder="No cover letter yet – the agent writes one for new jobs scoring 60+."></textarea>
-    <div class="attach">📎 Attachment: <a href="resume/Resume.pdf" target="_blank" rel="noopener">Resume.pdf</a> <span style="color:var(--muted)">(2 pages)</span></div>
+    <textarea id="dLetter" placeholder="No cover letter yet – the agent writes one for the best new jobs."></textarea>
+    <div class="attach">📎 Attachment: <a href="resume/Resume.pdf" target="_blank" rel="noopener">Resume.pdf</a></div>
     <div class="foot">
       <button id="dCopy">Copy letter</button>
       <button id="dShare" class="green" title="Opens your email app with the letter and the resume attached">Email with resume</button>
@@ -266,7 +324,7 @@
     </div>
   </div>
 </dialog>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const STATUSES = ["New", "Shortlisted", "Applied", "Interview", "Offer", "Rejected", "Not interested"];
@@ -282,7 +340,7 @@ const safeJobUrl = (value) => {
     return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password ? url.href : "";
   } catch { return ""; }
 };
-const color = (s) => (s >= 75 ? "#1f8a4c" : s >= 60 ? "#c98a00" : "#7a8394");
+const color = (s) => (s >= 75 ? "#1a7f45" : s >= 60 ? "#9a6700" : "#5f6b7d");
 const todayStr = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 // Days since a YYYY-MM-DD date (null if unknown)
 const ageDays = (d) => {
@@ -319,7 +377,8 @@ const ghostJobs = () => {
 };
 const findJob = (id) => data.jobs.find((x) => x.id === id) || ghostJobs().find((x) => x.id === id);
 
-function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; setTimeout(() => (t.style.display = "none"), 2200); }
+let toastTimer = null;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2400); }
 
 function inTab(j, t) {
   const s = statusOf(j);
@@ -334,17 +393,16 @@ function renderStats() {
   const all = Object.values(tracker).filter((t) => t && t.s !== "New");
   const tcount = (fn) => all.filter(fn).length; // tracker keeps history even after old jobs drop off
   const appliedToday = tcount((t) => t.applied === todayStr());
+  const range = !selectedDate ? `last ${data.max_post_age_days || 7} days` : selectedDate === todayStr() ? "posted today" : `posted ${selectedDate}`;
   const items = [
-    ["all", "Jobs found", jobs.length, "var(--navy)"],
-    ["today", "Posted today", data.jobs.filter((j) => jobDay(j) === todayStr()).length, "var(--blue)"],
-    ["todo", "Not applied", count((j) => ["New", "Shortlisted"].includes(statusOf(j))), "var(--amber)"],
-    ["Applied", "Total applied", tcount((t) => !!t.applied), "var(--green)"],
-    ["Applied", "Applied today", appliedToday, "var(--green)"],
-    ["Interview", "Interviews", tcount((t) => t.s === "Interview"), "#7c3aed"],
-    ["Offer", "Offers", tcount((t) => t.s === "Offer"), "#0e7490"],
-    ["Rejected", "Rejected", tcount((t) => t.s === "Rejected"), "var(--red)"],
+    ["all", "Jobs found", jobs.length, "var(--accent)", range],
+    ["today", "Posted today", data.jobs.filter((j) => jobDay(j) === todayStr()).length, "var(--blue)", "all sources"],
+    ["todo", "To apply", count((j) => ["New", "Shortlisted"].includes(statusOf(j))), "var(--warnt)", "new + shortlisted"],
+    ["Applied", "Applied", tcount((t) => !!t.applied), "var(--good)", `${appliedToday} today`],
+    ["Interview", "Interviews", tcount((t) => t.s === "Interview"), "var(--purple)", "in progress"],
+    ["Offer", "Offers", tcount((t) => t.s === "Offer"), "var(--teal)", `${tcount((t) => t.s === "Rejected")} rejected`],
   ];
-  $("stats").innerHTML = items.map(([t, l, n, c]) => `<div class="stat" data-tab="${t}"><div class="n" style="color:${c}">${n}</div><div class="l">${l}</div></div>`).join("");
+  $("stats").innerHTML = items.map(([t, l, n, c, sub]) => `<button type="button" class="stat" data-tab="${t}" aria-pressed="${t !== "today" && tab === t}"><div class="n" style="color:${c}">${n}</div><div class="l">${l}</div><div class="s">${esc(sub)}</div></button>`).join("");
 }
 
 function renderChart() {
@@ -355,7 +413,8 @@ function renderChart() {
   }
   const counts = days.map((d) => Object.values(tracker).filter((t) => t && t.s !== "New" && t.applied === d).length);
   const max = Math.max(1, ...counts);
-  $("chart").innerHTML = days.map((d, i) => `<div class="bar" title="${d}: ${counts[i]} applied"><b>${counts[i] || ""}</b><div style="height:${(counts[i] / max) * 70}px"></div>${d.slice(8)}</div>`).join("");
+  if (!counts.some(Boolean)) { $("chart").innerHTML = '<p class="note" style="margin:auto">No applications in the last 14 days yet. Mark a job <b>Applied</b> and it shows up here.</p>'; return; }
+  $("chart").innerHTML = days.map((d, i) => `<div class="bar${i === days.length - 1 ? " today" : ""}" title="${d}: ${counts[i]} applied"><b>${counts[i] || ""}</b><div style="height:${(counts[i] / max) * 70}px"></div>${d.slice(8)}</div>`).join("");
 }
 
 function renderSources() {
@@ -363,13 +422,13 @@ function renderSources() {
   const jobs = jobsForSelectedDate();
   jobs.forEach((j) => (by[j.source] = (by[j.source] || 0) + 1));
   const list = Object.entries(by).sort((a, b) => b[1] - a[1]);
-  $("sources").innerHTML = `<span class="chip ${source ? "" : "on"}" data-src="">All ${jobs.length}</span>` +
-    list.map(([s, n]) => `<span class="chip ${source === s ? "on" : ""}" data-src="${esc(s)}">${esc(s)} ${n}</span>`).join("");
+  $("sources").innerHTML = `<button type="button" class="chip ${source ? "" : "on"}" data-src="" aria-pressed="${!source}">All ${jobs.length}</button>` +
+    list.map(([s, n]) => `<button type="button" class="chip ${source === s ? "on" : ""}" data-src="${esc(s)}" aria-pressed="${source === s}">${esc(s)} ${n}</button>`).join("");
 }
 
 function renderTabs() {
   const jobs = jobsForSelectedDate();
-  $("tabs").innerHTML = TABS.map(([k, l]) => `<div class="tab ${tab === k ? "on" : ""}" data-tab="${k}">${l}<span>${jobsForTab(k).filter((j) => inTab(j, k)).length}</span></div>`).join("");
+  $("tabs").innerHTML = TABS.map(([k, l]) => `<button type="button" class="tab" data-tab="${k}" aria-pressed="${tab === k}">${l}<span>${jobsForTab(k).filter((j) => inTab(j, k)).length}</span></button>`).join("");
 }
 
 // ---------- Table (grid) view ----------
@@ -400,7 +459,7 @@ function tableHtml(jobs) {
       <td>${esc(j.company)}</td>
       <td>${esc(j.location)}</td>
       <td><span class="src">${esc(j.source)}</span></td>
-      <td><select data-id="${esc(j.id)}" aria-label="Status for ${esc(j.title)}">${STATUSES.map((x) => `<option${x === s ? " selected" : ""}>${x}</option>`).join("")}</select></td>
+      <td><select class="status" data-s="${esc(s)}" data-id="${esc(j.id)}" aria-label="Status for ${esc(j.title)}">${STATUSES.map((x) => `<option${x === s ? " selected" : ""}>${x}</option>`).join("")}</select></td>
       <td class="nowrap"><button data-letter="${esc(j.id)}">Letter</button> <a class="btn primary" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Apply</a></td>
     </tr>`;
   }).join("");
@@ -413,26 +472,29 @@ function renderList() {
   let jobs = jobsForTab(tab).filter((j) => inTab(j, tab) && (!source || j.source === source) && (tab !== "todo" && tab !== "all" ? true : j.score >= min) &&
     (!q || `${j.title} ${j.company} ${j.location}`.toLowerCase().includes(q)));
   jobs.sort(sort === "date" ? (a, b) => jobDay(b).localeCompare(jobDay(a)) || b.score - a.score : (a, b) => b.score - a.score || jobDay(b).localeCompare(jobDay(a)));
+  $("list").removeAttribute("aria-busy");
   if (!jobs.length) { $("list").innerHTML = `<div class="empty">No jobs here. Try another tab, a different source, or move the Min score slider left.</div>`; return; }
   if (view === "table") { $("list").innerHTML = tableHtml(jobs); return; }
   $("list").innerHTML = jobs.map((j) => {
     const s = statusOf(j), t = tracker[j.id];
-    return `<article class="job">
-      <div class="score" style="background:${color(j.score)}" title="${j.ai ? "AI score" : "Keyword score"}">${j.score}</div>
+    const co = /^(unknown)?$/i.test((j.company || "").trim()) ? "" : j.company;
+    const when = [j.posted ? postedText(j.posted) : "", j.salary].filter(Boolean).map(esc).join(" · ");
+    return `<article class="job" data-status="${esc(s)}">
+      <div class="score" style="background:${color(j.score)}" title="${j.ai ? "Scored by AI" : "Keyword score"}">${j.score}<small>${j.ai ? "AI" : "match"}</small></div>
       <div>
         <a class="title" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">${esc(j.title)}</a>
-        <div class="meta"><span class="src">${esc(j.source)}</span>${j.first_seen === todayStr() ? '<span class="new">NEW</span>' : ""}
-          ${esc(j.company)} · ${esc(j.location)}${j.salary ? " · " + esc(j.salary) : ""}${j.posted ? " · " + esc(postedText(j.posted)) : ""}</div>
-        <div class="reason">${j.ai ? "AI: " : ""}${esc(j.reason)}</div>
+        ${co || j.location ? `<div class="co">${esc(co)}${j.location ? `<span>${co ? " · " : ""}${esc(j.location)}</span>` : ""}</div>` : ""}
+        <div class="meta"><span class="src">${esc(j.source)}</span>${j.first_seen === todayStr() ? '<span class="new">NEW</span>' : ""}${when ? `<span>${when}</span>` : ""}</div>
+        <div class="reason">${esc(j.reason)}</div>
         ${j.missing && j.missing.length ? `<div class="missing">Missing: ${esc(j.missing.join(", "))}</div>` : ""}
-        ${t && t.applied ? `<div class="missing" style="color:var(--green)">Applied on ${esc(t.applied)}</div>` : ""}
+        ${t && t.applied ? `<div class="done">✓ Applied on ${esc(t.applied)}</div>` : ""}
       </div>
       <div class="actions">
         <div class="row">
           <button data-letter="${esc(j.id)}">${j.cover_letter || edits[j.id]?.letter ? "Cover letter" : "Write letter"}</button>
           <a class="btn primary" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Apply</a>
         </div>
-        <select data-id="${esc(j.id)}">${STATUSES.map((x) => `<option${x === s ? " selected" : ""}>${x}</option>`).join("")}</select>
+        <select class="status" data-s="${esc(s)}" data-id="${esc(j.id)}" aria-label="Status for ${esc(j.title)}">${STATUSES.map((x) => `<option${x === s ? " selected" : ""}>${x}</option>`).join("")}</select>
       </div>
     </article>`;
   }).join("");
@@ -449,7 +511,7 @@ function openLetter(id) {
   $("dTitle").textContent = j.title;
   $("dWho").textContent = `${j.company} · ${j.location} · ${j.source}`;
   $("dEmail").value = e.email ?? j.recruiter_email ?? "";
-  $("dSubject").value = e.subject ?? (j.cover_subject || `Application for ${j.title} – Sairushi Gadakh`);
+  $("dSubject").value = e.subject ?? (j.cover_subject || `Application for ${j.title}${data.candidate_name ? " – " + data.candidate_name : ""}`);
   $("dLetter").value = e.letter ?? j.cover_letter ?? "";
   $("dApply").href = j.url;
   updateMail();
@@ -467,7 +529,8 @@ function updateMail() {
   save(); updateMail();
 }));
 $("dCopy").onclick = async () => { try { await navigator.clipboard.writeText($("dLetter").value); toast("Cover letter copied"); } catch (e) { $("dLetter").select(); toast("Select and copy the text"); } };
-$("dClose").onclick = () => { $("dlg").close(); renderList(); };
+$("dClose").onclick = () => $("dlg").close();
+$("dlg").addEventListener("close", () => { current = null; renderList(); });
 
 // ---------- Events ----------
 $("jobDate").max = todayStr();
@@ -518,6 +581,7 @@ document.addEventListener("click", (e) => {
       renderAll();
     } else {
       tab = st.dataset.tab;
+      renderStats();
       renderTabs();
       renderList();
     }
@@ -551,8 +615,10 @@ $("list").addEventListener("change", (e) => {
 $("export").onclick = () => {
   const blob = new Blob([JSON.stringify({ tracker, edits, exported: new Date().toISOString() }, null, 1)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `job-tracker-backup-${todayStr()}.json`; a.click();
+  $("more").open = false; toast("Backup saved");
 };
-$("import").onclick = () => $("importFile").click();
+$("import").onclick = () => { $("more").open = false; $("importFile").click(); };
+document.addEventListener("click", (e) => { if ($("more").open && !e.target.closest("#more")) $("more").open = false; });
 $("importFile").onchange = async (e) => {
   try {
     const d = JSON.parse(await e.target.files[0].text());
@@ -714,10 +780,10 @@ function renderNews() {
     return `<li>${esc(p.text)}${links}</li>`;
   }).join("");
   const b = N.brief || {};
-  $("brief").innerHTML = pts(b.points) || `<li style="list-style:none;margin-left:-18px;color:var(--muted)">${data.ai_enabled ? "The briefing appears after the next run." : "Add GROQ_API_KEY to get a daily AI briefing."}</li>`;
+  $("brief").innerHTML = pts(b.points) || `<li class="none">${data.ai_enabled ? "The briefing appears after the next run." : "Add GROQ_API_KEY to get a daily AI briefing."}</li>`;
   const upc = pts(b.upcoming) || all.filter((n) => n.category === "Upcoming").slice(0, 4)
     .map((n) => `<li><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer" style="font-size:14px;margin:0;color:var(--ink)">${esc(n.title)}</a></li>`).join("");
-  $("upcoming").innerHTML = upc || '<li style="list-style:none;margin-left:-18px;color:var(--muted)">Nothing announced yet.</li>';
+  $("upcoming").innerHTML = upc || '<li class="none">Nothing announced yet.</li>';
   $("briefAt").textContent = b.at ? `· ${agoText(b.at)}` : "";
 
   // Companies bar chart for the chosen period/country/type
@@ -781,7 +847,8 @@ function loadJobs(bust) {
   .then((d) => {
     data = d;
     // Show only jobs posted in the last N days (default 7). Jobs with no posting date are kept.
-    const maxAge = d.max_post_age_days || 10;
+    const maxAge = d.max_post_age_days || 7;
+    if (d.letter_min_score) $("dLetter").placeholder = `No cover letter yet – the agent writes one for new jobs scoring ${d.letter_min_score}+.`;
     $("jobDate").min = new Date(Date.now() - maxAge * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
     $("allDates").textContent = `Last ${maxAge} days`;
     $("allDates").title = `Show every job posted in the last ${maxAge} days`;
