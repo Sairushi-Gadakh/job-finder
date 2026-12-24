@@ -47,7 +47,7 @@ You stay in full control — the agent **never** logs into job boards or applies
 | **Recruiter Email Detection** | Extracts recruiter emails when listed in hiring posts so you can apply in one click. |
 | **One-Click Email + Resume** | Opens your email app with the cover letter pre-filled and `Resume.pdf` attached. |
 | **AI News Briefing** | Collects AI news by country & company from Google News RSS with a 5-point AI summary. |
-| **Offline PWA** | Installable on mobile & desktop; tracks *Applied, Interview, Offer, Rejected* locally. |
+| **Offline PWA** | Installable on mobile & desktop; tracks *Applied, Interview, Offer, Rejected* locally. Mark closed jobs *Not applicable* to hide them from every other tab. |
 
 ---
 
@@ -60,7 +60,7 @@ You stay in full control — the agent **never** logs into job boards or applies
 | `agent/src/news.rs` | Rust module: Google News RSS + AI briefing |
 | `site/index.html` | Dashboard UI (Jobs tracker, charts, cover letters, AI News) |
 | `site/resume/Resume.pdf` | Public resume attached to email applications |
-| `.github/workflows/job-agent.yml` | Hourly check that runs once per time slot & deploys to Pages |
+| `.github/workflows/job-agent.yml` | Runs at 8 AM, 12 PM, 4 PM & 8 PM IST (with catch-up checks) & deploys to Pages |
 
 ---
 
@@ -69,14 +69,14 @@ You stay in full control — the agent **never** logs into job boards or applies
 <details>
 <summary><strong>1. Schedule (4× Daily IST)</strong></summary>
 
-GitHub cron jobs can be delayed or skipped, so the workflow checks **every hour** from 10:11 AM to 11:11 PM IST and runs only if the current slot hasn't run yet today:
+The agent is scheduled for **8 AM, 12 PM, 4 PM and 8 PM IST**. GitHub cron jobs can be delayed or skipped, so catch-up checks follow about every 15 minutes and run only if the current slot hasn't run yet:
 
 | Slot | IST Window |
 |---|---|
-| 0 | 10:00 AM – 12:59 PM |
-| 1 | 1:00 PM – 3:59 PM |
+| 0 | 8:00 AM – 11:59 AM |
+| 1 | 12:00 PM – 3:59 PM |
 | 2 | 4:00 PM – 7:59 PM |
-| 3 | 8:00 PM – 11:59 PM |
+| 3 | 8:00 PM – 3:59 AM |
 
 </details>
 

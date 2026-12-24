@@ -1285,23 +1285,23 @@ async fn cover_letter(g: &Groq, p: &Profile, j: &mut Job) {
 
 fn next_runs_ist() -> Vec<String> {
     vec![
-        "10:00 AM".into(),
-        "1:00 PM".into(),
+        "8:00 AM".into(),
+        "12:00 PM".into(),
         "4:00 PM".into(),
         "8:00 PM".into(),
     ]
 }
 
-/// Which quarter of the search list to use: 10 AM → 0, 1 PM → 1, 4 PM → 2, 8 PM → 3
+/// Which quarter of the search list to use: 8 AM → 0, 12 PM → 1, 4 PM → 2, 8 PM → 3 (until 4 AM)
 fn current_slot() -> usize {
     if let Some(s) = env("SLOT").and_then(|v| v.parse().ok()) {
         return s;
     }
     let h = Utc::now().with_timezone(&Kolkata).hour();
     match h {
-        0..=11 => 0,
-        12..=14 => 1,
-        15..=17 => 2,
+        4..=11 => 0,
+        12..=15 => 1,
+        16..=19 => 2,
         _ => 3,
     }
 }
@@ -1435,7 +1435,9 @@ async fn main() -> Result<()> {
         // Rotate through the search list: a few searches per run keeps inside the free daily tokens
         let slot = current_slot();
         let per_run = p.searches_per_run.max(1).min(p.searches.len().max(1));
-        let run_no = now.ordinal() as usize * 4 + slot;
+        // The day starts at 4 AM, so a late 8 PM run after midnight keeps its own place in the rotation
+        let day_no = (now - Duration::hours(4)).ordinal() as usize;
+        let run_no = day_no * 4 + slot;
         // Every run includes LinkedIn searches (jobs + HR posts) and other portals, each list taking turns
         let is_li = |q: &&String| q.to_lowercase().contains("linkedin");
         let is_remote = |q: &&String| {
@@ -1469,7 +1471,7 @@ async fn main() -> Result<()> {
         }
         // Remote job sites: one extra search a day, in the 8 PM run
         if slot == 3 && !remote.is_empty() {
-            queries.push(remote[now.ordinal() as usize % remote.len()]);
+            queries.push(remote[day_no % remote.len()]);
         }
         println!("Slot {slot}: {} web searches", queries.len());
         for q in queries {

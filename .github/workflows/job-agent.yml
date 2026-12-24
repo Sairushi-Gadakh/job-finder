@@ -1,13 +1,14 @@
 name: Job Agent
 
-# GitHub often delays or skips cron runs, so this checks every hour (at :41, a quiet minute)
-# and only runs the agent when the current time slot hasn't run yet today:
-#   10 AM – 12:59 PM IST → slot 0     1 PM – 3:59 PM → slot 1
-#   4 PM – 7:59 PM IST   → slot 2     8 PM – 11:59 PM → slot 3
-# If one trigger is dropped, the next hour catches up. Skipped checks take a few seconds.
+# Runs at 8 AM, 12 PM, 4 PM and 8 PM IST. GitHub often delays or drops cron runs, so extra checks
+# follow each start time and run the agent only if the current time slot hasn't run yet:
+#   8 – 11:59 AM IST → slot 0       12 – 3:59 PM → slot 1
+#   4 – 7:59 PM IST  → slot 2       8 PM – 3:59 AM → slot 3 (a late 8 PM run may start after midnight)
+# Skipped checks take a few seconds.
 on:
   schedule:
-    - cron: "41 4-17 * * *"   # 10:11 AM – 11:11 PM IST, every hour
+    - cron: "30 2,6,10,14 * * *"      # 8 AM, 12 PM, 4 PM, 8 PM IST
+    - cron: "7,22,37,52 2-20 * * *"   # catch-up checks, 7:37 AM – 2:22 AM IST
   workflow_dispatch:          # Run workflow button: always runs
 
 permissions:
@@ -29,23 +30,28 @@ jobs:
       pages_url: ${{ steps.slot.outputs.pages_url }}
     steps:
       - id: slot
-        name: Has this time slot already run today?
+        name: Has this time slot already run?
         run: |
           OWNER="${GITHUB_REPOSITORY_OWNER,,}"
           PAGES_URL="https://${OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
           echo "pages_url=$PAGES_URL" >> "$GITHUB_OUTPUT"
 
-          slot_of() {  # IST hour → slot (or empty before 10 AM)
-            local h=$((10#$1))
-            if   [ $h -ge 20 ]; then echo 3
-            elif [ $h -ge 16 ]; then echo 2
-            elif [ $h -ge 13 ]; then echo 1
-            elif [ $h -ge 10 ]; then echo 0
+          # A day here starts at 4 AM IST, so a late 8 PM run after midnight still counts for the evening before
+          slot_of() {  # "YYYY-MM-DD HH:MM" IST → "day slot" (slot is empty from 4 to 8 AM)
+            local day h s=""
+            read -r day h <<< "$(date -u -d "$1 UTC - 4 hours" '+%F %H')"
+            h=$((10#$h))
+            if   [ $h -ge 16 ]; then s=3
+            elif [ $h -ge 12 ]; then s=2
+            elif [ $h -ge 8 ];  then s=1
+            elif [ $h -ge 4 ];  then s=0
             fi
+            echo "$day $s"
           }
-          TODAY=$(TZ=Asia/Kolkata date +%F)
-          SLOT=$(slot_of "$(TZ=Asia/Kolkata date +%H)")
-          echo "IST now: $(TZ=Asia/Kolkata date '+%F %H:%M')  slot: ${SLOT:-none}"
+          NOW=$(TZ=Asia/Kolkata date '+%F %H:%M')
+          CURRENT=$(slot_of "$NOW")
+          SLOT=${CURRENT#* }
+          echo "IST now: $NOW  slot: ${SLOT:-none}"
 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "Manual run – running now"
@@ -54,23 +60,23 @@ jobs:
             exit 0
           fi
           if [ -z "$SLOT" ]; then
-            echo "Before 10 AM IST – nothing to do"
+            echo "Before 8 AM IST – nothing to do"
             echo "run=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "slot=$SLOT" >> "$GITHUB_OUTPUT"
 
-          # Run times already done today, read from the live dashboard data
+          # Recent run times, read from the live dashboard data
           DONE=$(curl -fsSL --max-time 20 "$PAGES_URL/jobs.json?nocache=$(date +%s)" \
-                 | jq -r --arg d "$TODAY" '.runs[]?.at | select(startswith($d)) | .[11:13]' || true)
-          for h in $DONE; do
-            if [ "$(slot_of "$h")" = "$SLOT" ]; then
-              echo "Slot $SLOT already ran today (at $h:xx IST) – skipping"
+                 | jq -r '.runs[-12:][]?.at' || true)
+          while read -r at; do
+            if [ -n "$at" ] && [ "$(slot_of "$at")" = "$CURRENT" ]; then
+              echo "Slot $SLOT already ran (at $at IST) – skipping"
               echo "run=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-          done
-          echo "Slot $SLOT hasn't run yet today – running"
+          done <<< "$DONE"
+          echo "Slot $SLOT hasn't run yet – running"
           echo "run=true" >> "$GITHUB_OUTPUT"
 
   find-jobs:
