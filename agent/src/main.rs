@@ -739,7 +739,10 @@ impl Groq {
     ) -> Result<String> {
         let mut last = anyhow!("no model available");
         if let Some(provider) = &self.alt {
-            match self.provider_chat(provider, messages.clone(), max_tokens).await {
+            match self
+                .provider_chat(provider, messages.clone(), max_tokens)
+                .await
+            {
                 Ok(text) if !text.trim().is_empty() => return Ok(text),
                 Ok(_) => last = anyhow!("{provider} gave an empty reply"),
                 Err(e) => last = e,
